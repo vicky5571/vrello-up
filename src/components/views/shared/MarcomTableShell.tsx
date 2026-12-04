@@ -33,7 +33,7 @@ import {
 } from "@tanstack/react-table";
 import { sortFns } from "@tanstack/table-core";
 import { cn } from "@/lib/utils";
-import { extractSearchableText } from "./searchUtils";
+import { extractSearchableText, tokenizeSearchQuery, matchesSearchTokens } from "./searchUtils";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 
 export interface MarcomColumnMeta {
@@ -183,10 +183,10 @@ export function MarcomTableShell<T extends object & { id: string }>({
 
   // High-performance filter: matches against pre-computed text with zero string allocations or object traversal per keystroke
   const filteredData = useMemo(() => {
-    const q = globalFilter.trim().toLowerCase();
-    if (!q) return data;
+    const tokens = tokenizeSearchQuery(globalFilter);
+    if (tokens.length === 0) return data;
     return searchIndex
-      .filter((item) => item.text.includes(q))
+      .filter((item) => matchesSearchTokens(item.text, tokens))
       .map((item) => item.row);
   }, [searchIndex, globalFilter, data]);
 

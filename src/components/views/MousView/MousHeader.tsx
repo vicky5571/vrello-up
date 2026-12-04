@@ -130,7 +130,7 @@ export function MousHeader({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari partner, outlet, nomor MoU..."
+            placeholder="Cari partner, outlet, cabang, tipe, status, PIC..."
             className="w-full pl-8 pr-8 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-fuchsia-500"
           />
           {searchQuery && (

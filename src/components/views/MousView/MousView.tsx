@@ -12,7 +12,7 @@ import { MouDocumentViewerModal } from "./MouDocumentViewerModal";
 import { transitionMouStatus, deleteMou } from "./mouApi";
 import { buildMouKpiItems } from "./mouKpi";
 import { buildMouColumns } from "./mouColumns";
-import { MOU_SEARCH_KEYS } from "./mouSortingHelpers";
+import { MOU_SEARCH_KEYS, extractMouSearchText } from "./mouSortingHelpers";
 import { MouDetailDrawer } from "@/components/mous/MouDetailDrawer";
 import { MouFormModal } from "./MouFormModal";
 
@@ -271,6 +271,7 @@ export function MousView() {
           noPadding
           hideHeader
           searchKeys={MOU_SEARCH_KEYS}
+          getSearchableText={extractMouSearchText}
           data={filteredMous}
           columns={columns}
           getRowId={(row) => row.id}

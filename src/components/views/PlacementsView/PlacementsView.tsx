@@ -15,6 +15,7 @@ import { PlacementsMapTab } from "./PlacementsMapTab";
 import { PlacementsRecapTab } from "./PlacementsRecapTab";
 import { usePlacementMutations } from "./usePlacementMutations";
 import { buildPlacementColumns } from "./placementColumns";
+import { matchesSearchTokens } from "@/components/views/shared/searchUtils";
 import { extractPlacementSearchText, PLACEMENT_SEARCH_KEYS } from "./placementSearchHelpers";
 import { PlacementBrandChips, PlacementStatusChips } from "./PlacementFilterControls";
 import { PlacementsHeader } from "./PlacementsHeader";
@@ -85,8 +86,9 @@ export function PlacementsView() {
   }, [placements, selectedBrand, selectedStatus]);
 
   const mapPlacements = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    return q ? filteredPlacements.filter((p) => extractPlacementSearchText(p).includes(q)) : filteredPlacements;
+    return filteredPlacements.filter((p) =>
+      matchesSearchTokens(extractPlacementSearchText(p), searchTerm)
+    );
   }, [filteredPlacements, searchTerm]);
 
   const kpiItems = useMemo(() => buildPlacementKpiItems(filteredPlacements), [filteredPlacements]);

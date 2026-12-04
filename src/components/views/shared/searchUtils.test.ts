@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 // @ts-expect-error Node's strip-types runner requires an explicit TypeScript extension.
-import { extractSearchableText, isIgnoredKey, isIgnoredValue } from "./searchUtils.ts";
+import { extractSearchableText, isIgnoredKey, isIgnoredValue, tokenizeSearchQuery, matchesSearchTokens } from "./searchUtils.ts";
 
 describe("searchUtils", () => {
   describe("isIgnoredKey", () => {
@@ -162,6 +162,44 @@ describe("searchUtils", () => {
       const extracted = extractSearchableText(outlet, ["name", "city"]);
       assert.strictEqual(extracted, "Berkah Cell Jakarta");
       assert.strictEqual(extracted.includes("BC-01"), false);
+    });
+  });
+
+  describe("tokenizeSearchQuery", () => {
+    it("normalizes whitespace and casing into lowercase tokens", () => {
+      assert.deepStrictEqual(tokenizeSearchQuery("  Bandung   Dago "), ["bandung", "dago"]);
+      assert.deepStrictEqual(tokenizeSearchQuery("Yudi\tBandung\nDone"), ["yudi", "bandung", "done"]);
+    });
+
+    it("returns empty array for empty, whitespace, or nullish queries", () => {
+      assert.deepStrictEqual(tokenizeSearchQuery(""), []);
+      assert.deepStrictEqual(tokenizeSearchQuery("   "), []);
+      assert.deepStrictEqual(tokenizeSearchQuery(null), []);
+      assert.deepStrictEqual(tokenizeSearchQuery(undefined), []);
+    });
+  });
+
+  describe("matchesSearchTokens", () => {
+    const sample = "yudi purnomo dunia seluler bec bandung bandung dago raya exclusive premium done";
+
+    it("matches single and multi-word queries across non-adjacent words and order", () => {
+      assert.strictEqual(matchesSearchTokens(sample, "Bandung"), true);
+      assert.strictEqual(matchesSearchTokens(sample, "Bandung D"), true);
+      assert.strictEqual(matchesSearchTokens(sample, "Yudi Bandung"), true);
+      assert.strictEqual(matchesSearchTokens(sample, "Bandung Yudi"), true);
+      assert.strictEqual(matchesSearchTokens(sample, "Dago Dunia Done"), true);
+    });
+
+    it("returns false when any token is missing or text is empty", () => {
+      assert.strictEqual(matchesSearchTokens(sample, "Bandung Jakarta"), false);
+      assert.strictEqual(matchesSearchTokens("", "bandung"), false);
+    });
+
+    it("returns true for empty/whitespace queries and handles regex metacharacters safely", () => {
+      assert.strictEqual(matchesSearchTokens(sample, ""), true);
+      assert.strictEqual(matchesSearchTokens(sample, "   "), true);
+      assert.strictEqual(matchesSearchTokens(sample, []), true);
+      assert.strictEqual(matchesSearchTokens("outlet [bdg-01] (main)", "[bdg-01] (main)"), true);
     });
   });
 });

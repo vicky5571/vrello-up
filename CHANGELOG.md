@@ -4,6 +4,21 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ---
 
+## [2026-12-04]
+
+- `feat(mous)`: Tokenized multi-word table search and MOU index expansion (ADR-0111)
+  - Shared Tokenized Search Primitives (`src/components/views/shared/searchUtils.ts`, `searchUtils.test.ts`):
+    - Added `tokenizeSearchQuery` and `matchesSearchTokens` pure helpers implementing whitespace-split `AND` literal case-insensitive matching without `RegExp` construction.
+    - Added unit tests covering whitespace/nullish normalization, out-of-order multi-word matching, and literal punctuation safety (18/18 passing).
+  - MOU Search Index Expansion (`src/components/views/MousView/mouSortingHelpers.ts`, `mouSortingHelpers.test.ts`):
+    - Expanded `MOU_SEARCH_KEYS` to include `status`, `branch`, and `outlet` relations.
+    - Added `extractMouSearchText` covering `branch` (`name`, `code`), `outlet` (`name`, `code`), underscore-normalized `mouType`/`status`, and clean document filenames via `extractCleanFilename` while excluding internal IDs and URL prefixes (6/6 passing).
+  - Consumer Wiring (`MarcomTableShell.tsx`, `PlacementsView.tsx`, `MousView.tsx`, `MousHeader.tsx`):
+    - Updated `MarcomTableShell.tsx` `filteredData` and `PlacementsView.tsx` `mapPlacements` to evaluate queries via `matchesSearchTokens`.
+    - Passed `getSearchableText={extractMouSearchText}` in `MousView.tsx` and updated `MousHeader.tsx` placeholder copy to `"Cari partner, outlet, cabang, tipe, status, PIC..."`.
+  - Verification: `npm run drift:check` ✅ (138/138 pairs), `npm run build:check` ✅ (0 errors), ADR-0111 unit & contract suites ✅; full `npm test` ran 1,146/1,148 passing with 1 unrelated DB-state failure in `placementOutletGuard.test.ts` (`outlet-mgl-001` currently `APPROVED` in local DB); browser check pending (`chrome_devtools` MCP unavailable).
+  - Refs: `docs/adr/0111-tokenized-multi-word-table-search-and-mou-index-expansion.md`, `docs/superpowers/specs/2026-12-04-tokenized-multi-word-table-search-and-mou-index-expansion-design.md`, `docs/superpowers/plans/2026-12-04-tokenized-multi-word-table-search-and-mou-index-expansion.md`
+
 ## [2026-11-12]
 
 - `feat(analytics)`: POSM unit economics segmented progress bar list layout (ADR-0110)

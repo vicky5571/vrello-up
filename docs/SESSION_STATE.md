@@ -6,9 +6,10 @@
 
 ## Current Status
 
-**Date:** 2026-11-12  
+**Date:** 2026-12-04  
 **Active Branch:** `vicky`  
-**Active Feature:** POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110) — **IMPLEMENTATION COMPLETE**  
+**Active Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **IMPLEMENTATION APPLIED; BLOCKED AT FULL SUITE / BROWSER GATE**  
+**Previous Feature:** POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Borrower Compensation Settlement and Rejection Feedback Notifications (ADR-0109) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Strict One-Shot Settlement Nominal Lock and Compensation Adjustment Workflow (ADR-0108) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Localized Async Mutation Feedback and Loading States for Inventory Borrow Lifecycle (ADR-0107) — **IMPLEMENTATION COMPLETE**  
@@ -94,7 +95,28 @@
 
 ## What Was Completed This Session
 
-1. **Implementasi POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110 — Implementation Complete):**
+1. **Implementasi Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111 — Code & Unit Tests Applied; Verification Gate Pending):**
+   - **Phase 1: Shared Tokenized Search Primitives (`src/components/views/shared/searchUtils.ts` & `searchUtils.test.ts`):**
+     - Mengimplementasikan `tokenizeSearchQuery` (normalisasi spasi/tab/lowercase, mengembalikan `[]` untuk input kosong/nullish) dan `matchesSearchTokens` (pencocokan literal case-insensitive `AND` tanpa konstruksi `RegExp`).
+     - Menambahkan unit tests di `searchUtils.test.ts` (18/18 passing, 0 failures; `tsc --noEmit` bersih dengan single-line `@ts-expect-error` import).
+   - **Phase 2: MOU Search Index Expansion (`src/components/views/MousView/mouSortingHelpers.ts` & `mouSortingHelpers.test.ts`):**
+     - Memperluas `MOU_SEARCH_KEYS` dengan `"status"`, `"branch"`, dan `"outlet"` (`branch.name`, `branch.code`, `outlet.name`, `outlet.code`).
+     - Mengimplementasikan `extractMouSearchText` yang menggabungkan `extractSearchableText`, normalisasi underscore `mouType`/`status` (`EXCLUSIVE_PREMIUM` $\rightarrow$ `exclusive premium`), serta clean filename dokumen via `extractCleanFilename` (`docPath` dan `docPaths`) tanpa membocorkan ID internal atau prefix URL.
+     - Menambahkan unit tests di `mouSortingHelpers.test.ts` (6/6 passing, 0 failures).
+   - **Phase 3: Consumer Wiring (`MarcomTableShell.tsx`, `PlacementsView.tsx`, `MousView.tsx`, `MousHeader.tsx`):**
+     - Memperbarui `MarcomTableShell.tsx` agar `filteredData` menggunakan `tokenizeSearchQuery` dan `matchesSearchTokens` (berlaku untuk seluruh 7 tabel Marcom).
+     - Memperbarui `mapPlacements` di `PlacementsView.tsx` (232 LOC, $\le 250$ LOC) agar memakai `matchesSearchTokens`.
+     - Meneruskan `getSearchableText={extractMouSearchText}` di `MousView.tsx` dan memperbarui placeholder pencarian di `MousHeader.tsx` menjadi `"Cari partner, outlet, cabang, tipe, status, PIC..."`.
+     - Seluruh 34 contract/layout tests terkait (`mouColumns.test.ts`, `placementsFilterLayout.test.ts`, `eventTableView.test.ts`, `customDropdownZIndex.test.ts`, `placementOutletPropagation.test.ts`, `placementSearchHelpers.test.ts`) lulus (34/34 passing).
+   - **Phase 4: Status Verification Gates & Blockers:**
+     - `npm run drift:check`: ✅ PASS (138/138 spec-plan pairs valid, 0 drift).
+     - `npm run build:check`: ✅ PASS (`tsc --noEmit`, exit code 0).
+     - `npm test`: ⚠️ 1,146 pass / 2 fail (1,148 total across 200 suites) — gagal hanya pada `src/app/api/marcom/placements/placementOutletGuard.test.ts:40` (`rejects placement creation with HTTP 400 when outlet status is DRAFT`) karena record DB lokal `outlet-mgl-001` saat ini berstatus `"APPROVED"` (`approvedAt: 2026-12-04T12:39:57.916Z`), bukan `"PENDING_APPROVAL"`. Baris placement uji sementara (`cmx8z5qvf0001jex4r8kr2qvt`) telah dibersihkan kembali.
+     - Verifikasi manual browser (`http://localhost:3000/?mode=marcom&view=mous`): ⚠️ Belum dijalankan (`chrome_devtools` MCP server tidak tersedia di sesi ini).
+   - **Next Step / Pickup Instructions:**
+     - Putuskan penanganan `outlet-mgl-001` / `placementOutletGuard.test.ts` (re-seed `outlet-mgl-001` ke `PENDING_APPROVAL` atau isolasi fixture test), jalankan ulang `npm test` hingga `fail 0`, verifikasi manual di `http://localhost:3000/?mode=marcom&view=mous`, perbarui `CHANGELOG.md`, lalu commit sesuai konvensi plan.
+
+2. **Implementasi POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110 — Implementation Complete):**
    - **Konteks & Solusi Lapangan:**
      - Mengatasi cacat visual parah berupa tabrakan/tumpang-tindih teks (*text collision defect*) pada chart POSM Unit Economics di dashboard Analytics/ROI.
      - Sebelumnya, nama materi teknis yang panjang (43 hingga 55 karakter, seperti *"Signboard Acrylic LED 240x80cm Backlit Aluminium Frame"*) dipaksa masuk ke sumbu Y SVG Recharts yang sempit (96px mobile / 120px desktop) dengan alokasi tinggi per baris hanya ~31px–48px. Akibatnya, 4–5 baris teks membentur baris kategori di bawahnya sehingga huruf-huruf bertumpukan secara tidak terbaca di mobile dan desktop.

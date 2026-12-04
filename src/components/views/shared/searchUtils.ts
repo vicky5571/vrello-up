@@ -139,3 +139,31 @@ export function extractSearchableText(
 
   return tokens.join(" ");
 }
+
+/**
+ * Splits a raw search query into normalized lowercase whitespace-delimited tokens.
+ * Returns [] for nullish, empty, or whitespace-only queries.
+ */
+export function tokenizeSearchQuery(query: string | null | undefined): string[] {
+  if (typeof query !== "string") return [];
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return [];
+  return trimmed.split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Evaluates whether pre-extracted searchable text satisfies ALL tokens of a query (AND semantics).
+ * Uses literal case-insensitive substring matching (no RegExp construction).
+ */
+export function matchesSearchTokens(
+  searchableText: string,
+  queryOrTokens: string | string[] | null | undefined
+): boolean {
+  const tokens = Array.isArray(queryOrTokens)
+    ? queryOrTokens
+    : tokenizeSearchQuery(queryOrTokens);
+  if (tokens.length === 0) return true;
+  if (!searchableText) return false;
+  const normalized = searchableText.toLowerCase();
+  return tokens.every((token) => normalized.includes(token));
+}
