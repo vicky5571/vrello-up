@@ -6,6 +6,13 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ## [2026-12-04]
 
+- `fix(documents)`: Document cards skeleton loader, error state recovery, and upload CTA guard (ADR-0113)
+  - Created `src/components/views/DocumentsView/documentCardsView.test.ts` (68 LOC) testing skeleton card invariants, error retry callback/copy, render precedence, and `canUpload` empty-state guard.
+  - Exported `DocumentCardsSkeleton` (`count = 8`, `role="presentation"`, `aria-hidden="true"`, responsive `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4`, `animate-pulse`, `hidden sm:flex` for `idx >= 4`) and added `isLoading`/`error`/`onRetry` (`"Coba Lagi"`) recovery to `src/components/views/DocumentsView/DocumentCardsView.tsx` (317 LOC).
+  - Wired `isLoading={isLoading}`, `error={error}`, `onRetry={fetchDocuments}`, and `onAddNewDocument={canUpload ? () => setIsCreateModalOpen(true) : undefined}` in `src/components/views/DocumentsView/DocumentsView.tsx` (455 LOC), leaving `<MarcomTableShell />` untouched in table mode.
+  - Spec: `docs/superpowers/specs/2026-12-04-document-cards-skeleton-loader-and-error-state-design.md` | Plan: `docs/superpowers/plans/2026-12-04-document-cards-skeleton-loader-and-error-state.md` | Refs: `docs/adr/0113-document-cards-skeleton-loader-error-state-and-upload-cta-guard.md`
+  - Verification: Targeted `DocumentsView` tests (20/20 pass), `npx eslint` (0 errors), `npm run drift:check` (140/140 spec-plan pairs, 0 drift), and `npm run build:check` (0 errors) passed; full `npm test` ran 1158 pass / 4 fail due to unrelated local DB state (`placementOutletGuard.test.ts`) and intermittent DB latency errors (`inventoryApi.test.ts`); browser QA pending manual check.
+
 - `fix(outlets)`: Standardize Add/Edit Outlet modal dropdowns with `CustomDropdown`
   - Pure Helpers & Tests (`src/components/views/OutletsView/outletFormHelpers.ts`, `outletFormHelpers.test.ts`):
     - Exported `OUTLET_TYPE_OPTIONS`, `OUTLET_BRAND_OPTIONS`, and `buildBranchDropdownOptions` (including fallback for edited outlets whose branch is absent from the loaded list).

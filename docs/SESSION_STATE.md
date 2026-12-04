@@ -8,7 +8,8 @@
 
 **Date:** 2026-12-04  
 **Active Branch:** `vicky`  
-**Active Feature:** OutletFormModal CustomDropdown Standardization (Uncommitted)  
+**Active Feature:** Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113) — **CODE & UNIT TESTS APPLIED; FULL SUITE HAS UNRELATED DB FAILURES & BROWSER QA PENDING**  
+**Previous Feature:** OutletFormModal CustomDropdown Standardization — **COMMITTED (`ae62aac`)**  
 **Previous Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **COMMITTED (`7f284da`)**  
 **Previous Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **COMMITTED (`ff0c8c3`)**  
 **Previous Feature:** POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110) — **IMPLEMENTATION COMPLETE**  
@@ -97,7 +98,25 @@
 
 ## What Was Completed This Session
 
-1. **OutletFormModal CustomDropdown Standardization (`OutletFormModal.tsx`, `outletFormHelpers.ts`, `outletFormHelpers.test.ts` — Uncommitted):**
+1. **Implementasi Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113 — Code & Unit Tests Applied; Verification Gate Pending):**
+   - **Phase 1: `DocumentCardsSkeleton`, Error State & Invariant Tests (`src/components/views/DocumentsView/DocumentCardsView.tsx` & `documentCardsView.test.ts`):**
+     - Mengekspor `DocumentCardsSkeleton` (`count = 8`, `role="presentation"`, `aria-hidden="true"`, grid responsif `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4`, `animate-pulse`, serta `hidden sm:flex` untuk kartu `idx >= 4`).
+     - Memperluas `DocumentCardsViewProps` dengan `isLoading?: boolean`, `error?: string | null`, dan `onRetry?: () => void`.
+     - Menegakkan urutan render `if (isLoading)` $\rightarrow$ `if (error)` (panel error dengan tombol `"Coba Lagi"` $\rightarrow$ `onRetry`) $\rightarrow$ `if (documents.length === 0)` $\rightarrow$ grid kartu dokumen.
+     - Membuat `documentCardsView.test.ts` (3/3 invariant tests passing).
+   - **Phase 2: Coordinator Wiring (`src/components/views/DocumentsView/DocumentsView.tsx`):**
+     - Meneruskan `isLoading={isLoading}`, `error={error}`, `onRetry={fetchDocuments}`, dan `onAddNewDocument={canUpload ? () => setIsCreateModalOpen(true) : undefined}` ke `<DocumentCardsView />` tanpa menyentuh circular spinner `MarcomTableShell` di mode `Table`.
+   - **Phase 3: Verification Gates & Blockers:**
+     - Targeted `DocumentsView` tests (`documentCardsView.test.ts`, `documentDrawer.test.ts`, `documentsHeaderResponsiveness.test.ts`): **20/20 passing, 0 fail**.
+     - `npx eslint` pada 3 file diubah: **0 errors**.
+     - `npm run drift:check`: ✅ PASS (`140/140` spec-plan pairs valid, `0` drift).
+     - `npm run build:check`: ✅ PASS (`tsc --noEmit`, exit code `0`).
+     - `npm test`: ⚠️ 1,158 pass / 4 fail (1,162 total across 204 suites) — seluruh test `DocumentsView` lulus; kegagalan hanya terjadi di luar cakupan ADR-0113 pada `placementOutletGuard.test.ts:40` (`outlet-mgl-001` berstatus `APPROVED` di DB lokal; stray test placement telah dibersihkan) serta error koneksi/500 intermiten pada `inventoryApi.test.ts`.
+     - Verifikasi manual browser (`http://localhost:3000/?mode=marcom&view=documents` pada Slow 3G, mode Cards/Table, error/Retry, dan role `viewer`): ⚠️ Belum dijalankan (`chrome_devtools` MCP tidak tersedia di sesi ini).
+   - **Next Step / Pickup Instructions:**
+     - Verifikasi manual tampilan Cards/Table di `/?mode=marcom&view=documents`, putuskan penanganan status DB test di luar cakupan bila diperlukan, perbarui `CHANGELOG.md`, lalu commit sesuai konvensi plan ADR-0113.
+
+2. **OutletFormModal CustomDropdown Standardization (`OutletFormModal.tsx`, `outletFormHelpers.ts`, `outletFormHelpers.test.ts` — Committed `ae62aac`):**
    - Mengganti seluruh kontrol `<select>` native pada modal Tambah/Edit Outlet (`Parent Branch`, `Type`, dan `Brand`) dengan komponen kanonik `CustomDropdown` (`src/components/ui/CustomDropdown.tsx`).
    - Menambahkan helper murni `OUTLET_TYPE_OPTIONS`, `OUTLET_BRAND_OPTIONS`, dan `buildBranchDropdownOptions` di `outletFormHelpers.ts` (termasuk fallback branch saat mode edit bila `branchId` belum ada di list cabang aktif).
    - Menjaga zero-regression dan edge-case bug prevention:

@@ -394,10 +394,13 @@ export function DocumentsView() {
         {viewMode === "cards" ? (
           <DocumentCardsView
             documents={filteredDocuments}
+            isLoading={isLoading}
+            error={error}
+            onRetry={fetchDocuments}
             onSelectDocument={handleSelectDrawerDoc}
             onEditDocument={handleSelectDrawerDoc}
             onDeleteDocument={deleteOne}
-            onAddNewDocument={() => setIsCreateModalOpen(true)}
+            onAddNewDocument={canUpload ? () => setIsCreateModalOpen(true) : undefined}
             canManage={canManage}
           />
         ) : (
