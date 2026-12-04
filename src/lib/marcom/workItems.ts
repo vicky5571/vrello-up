@@ -139,3 +139,86 @@ export function getWorkItemDate(item: MarcomWorkItem): string | null | undefined
 export function getWorkItemPic(item: MarcomWorkItem): string | undefined {
   return item.picName ?? undefined;
 }
+
+/** Visual overlay metadata describing why a Kanban column is unavailable. */
+export interface UnsupportedColumnInfo {
+  column: ProjectsColumn;
+  mode: "drag" | "filter";
+  activeTypes: MarcomWorkItemType[];
+  reasonText: string;
+  supportedColumnsHint: ProjectsColumn[];
+}
+
+export const WORK_ITEM_TYPE_LABELS: Record<MarcomWorkItemType, string> = {
+  content: "Content",
+  event: "Event",
+  placement: "Placement",
+};
+
+/**
+ * Resolves active work-item types governing column compatibility.
+ * Drag context takes precedence over type filters so dragging an item never
+ * inherits unrelated filter restrictions.
+ */
+export function getEffectiveColumnTypes(
+  activeItemType: MarcomWorkItemType | null,
+  filterTypes: readonly MarcomWorkItemType[],
+): MarcomWorkItemType[] {
+  if (activeItemType !== null) {
+    return [activeItemType];
+  }
+  return Array.from(new Set(filterTypes));
+}
+
+/** Returns true when empty ("All") or at least one active type supports the column. */
+export function isColumnSupportedForTypes(
+  column: ProjectsColumn,
+  types: readonly MarcomWorkItemType[],
+): boolean {
+  if (types.length === 0) return true;
+  return types.some((type) => VALID_COLUMNS_BY_TYPE[type].includes(column));
+}
+
+/**
+ * Evaluates whether a Kanban column should display the unsupported-status overlay
+ * under the current drag or filter context, returning localized hints or null.
+ */
+export function getUnsupportedColumnInfo(params: {
+  column: ProjectsColumn;
+  activeItemType: MarcomWorkItemType | null;
+  filterTypes: readonly MarcomWorkItemType[];
+  showArchived?: boolean;
+}): UnsupportedColumnInfo | null {
+  const { column, activeItemType, filterTypes, showArchived = false } = params;
+  const effectiveTypes = getEffectiveColumnTypes(activeItemType, filterTypes);
+  if (isColumnSupportedForTypes(column, effectiveTypes)) {
+    return null;
+  }
+
+  const labels = effectiveTypes.map((type) => WORK_ITEM_TYPE_LABELS[type]);
+  const subject =
+    labels.length <= 1
+      ? labels[0] ?? ""
+      : `${labels.slice(0, -1).join(", ")} & ${labels[labels.length - 1]}`;
+
+  const allowedSet = new Set<ProjectsColumn>();
+  for (const type of effectiveTypes) {
+    for (const validCol of VALID_COLUMNS_BY_TYPE[type]) {
+      if (showArchived || validCol !== "Archived") {
+        allowedSet.add(validCol);
+      }
+    }
+  }
+
+  const orderedHint = PROJECTS_COLUMN_ORDER_WITH_ARCHIVED.filter((c) =>
+    allowedSet.has(c),
+  );
+
+  return {
+    column,
+    mode: activeItemType !== null ? "drag" : "filter",
+    activeTypes: effectiveTypes,
+    reasonText: `${subject} tidak memiliki status "${column}"`,
+    supportedColumnsHint: orderedHint,
+  };
+}

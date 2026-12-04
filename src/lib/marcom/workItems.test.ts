@@ -10,6 +10,9 @@ import {
   PROJECTS_COLUMN_ORDER,
   PROJECTS_COLUMN_ORDER_WITH_ARCHIVED,
   VALID_COLUMNS_BY_TYPE,
+  getEffectiveColumnTypes,
+  isColumnSupportedForTypes,
+  getUnsupportedColumnInfo,
 } from "./workItems";
 import type { MarcomWorkItem } from "@/types";
 
@@ -203,4 +206,91 @@ test("workItems: metadata helpers return title, date, and pic", () => {
   assert.equal(getWorkItemTitle(content), "Summer Promo");
   assert.equal(getWorkItemDate(content), "2026-06-01");
   assert.equal(getWorkItemPic(content), "Sari");
+});
+
+test("workItems: column compatibility supports All, single-type, and union multi-select filters", () => {
+  assert.equal(isColumnSupportedForTypes("In Review", []), true);
+  assert.equal(isColumnSupportedForTypes("In Review", ["placement"]), false);
+  assert.equal(isColumnSupportedForTypes("Blocked", ["placement"]), true);
+  assert.equal(isColumnSupportedForTypes("In Review", ["event", "placement"]), false);
+  assert.equal(isColumnSupportedForTypes("In Review", ["content", "placement"]), true);
+  assert.equal(isColumnSupportedForTypes("Blocked", ["content", "placement"]), true);
+  assert.equal(isColumnSupportedForTypes("Cancelled", ["event", "placement"]), true);
+  assert.equal(isColumnSupportedForTypes("Archived", ["content"]), true);
+  assert.equal(isColumnSupportedForTypes("Archived", ["event", "placement"]), false);
+});
+
+test("workItems: drag context takes precedence over active filter types", () => {
+  assert.deepEqual(getEffectiveColumnTypes("placement", ["content"]), ["placement"]);
+  assert.deepEqual(getEffectiveColumnTypes(null, ["content", "event"]), [
+    "content",
+    "event",
+  ]);
+  assert.deepEqual(getEffectiveColumnTypes(null, []), []);
+});
+
+test("workItems: getUnsupportedColumnInfo returns localized metadata & archive-aware hints", () => {
+  assert.equal(
+    getUnsupportedColumnInfo({
+      column: "In Review",
+      activeItemType: null,
+      filterTypes: [],
+    }),
+    null,
+  );
+
+  const placementDrag = getUnsupportedColumnInfo({
+    column: "In Review",
+    activeItemType: "placement",
+    filterTypes: ["content"],
+    showArchived: false,
+  });
+  assert.ok(placementDrag);
+  assert.equal(placementDrag.mode, "drag");
+  assert.deepEqual(placementDrag.activeTypes, ["placement"]);
+  assert.equal(placementDrag.reasonText, 'Placement tidak memiliki status "In Review"');
+  assert.deepEqual(placementDrag.supportedColumnsHint, [
+    "To Do",
+    "In Progress",
+    "Done",
+    "Blocked",
+  ]);
+
+  const multiFilter = getUnsupportedColumnInfo({
+    column: "In Review",
+    activeItemType: null,
+    filterTypes: ["event", "placement"],
+    showArchived: false,
+  });
+  assert.ok(multiFilter);
+  assert.equal(multiFilter.mode, "filter");
+  assert.equal(
+    multiFilter.reasonText,
+    'Event & Placement tidak memiliki status "In Review"',
+  );
+  assert.deepEqual(multiFilter.supportedColumnsHint, [
+    "To Do",
+    "In Progress",
+    "Done",
+    "Blocked",
+    "Cancelled",
+  ]);
+
+  const contentFilteredArchivedOff = getUnsupportedColumnInfo({
+    column: "Blocked",
+    activeItemType: null,
+    filterTypes: ["content"],
+    showArchived: false,
+  });
+  assert.ok(contentFilteredArchivedOff);
+  assert.equal(contentFilteredArchivedOff.supportedColumnsHint.includes("Archived"), false);
+
+  const contentFilteredArchivedOn = getUnsupportedColumnInfo({
+    column: "Blocked",
+    activeItemType: null,
+    filterTypes: ["content"],
+    showArchived: true,
+  });
+  assert.ok(contentFilteredArchivedOn);
+  assert.equal(contentFilteredArchivedOn.supportedColumnsHint.includes("Archived"), true);
 });

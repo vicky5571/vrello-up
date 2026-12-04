@@ -26,6 +26,7 @@ import {
   getWorkItemColumn,
   mapColumnToStatus,
   getWorkItemTitle,
+  isColumnSupportedForTypes,
 } from "@/lib/marcom/workItems";
 import { applyProjectsFilters } from "@/lib/marcom/projectsFilters";
 
@@ -147,10 +148,13 @@ export function useProjectsBoard() {
     }
   };
 
+  const clearDropIndicator = () =>
+    setDropIndicator((prev) => (prev === null ? prev : null));
+
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
     if (!over) {
-      setDropIndicator((prev) => (prev === null ? prev : null));
+      clearDropIndicator();
       return;
     }
 
@@ -161,12 +165,29 @@ export function useProjectsBoard() {
     const activeKey = `${activeItemData._type}:${activeItemData.id}`;
 
     if (activeKey === overId) {
-      setDropIndicator((prev) => (prev === null ? prev : null));
+      clearDropIndicator();
       return;
     }
 
-    if (PROJECTS_COLUMN_ORDER_WITH_ARCHIVED.includes(overId as ProjectsColumn)) {
-      const targetColumn = overId as ProjectsColumn;
+    const isColumnOver = PROJECTS_COLUMN_ORDER_WITH_ARCHIVED.includes(
+      overId as ProjectsColumn,
+    );
+    const overItem =
+      !isColumnOver && overId.includes(":") ? itemsMap.get(overId) : undefined;
+    const targetColumn: ProjectsColumn | null = isColumnOver
+      ? (overId as ProjectsColumn)
+      : overItem
+      ? getWorkItemColumn(overItem)
+      : null;
+
+    if (!targetColumn) return;
+
+    if (!isColumnSupportedForTypes(targetColumn, [activeItemData._type])) {
+      clearDropIndicator();
+      return;
+    }
+
+    if (isColumnOver) {
       setDropIndicator((prev) => {
         if (
           prev?.column === targetColumn &&
@@ -180,36 +201,32 @@ export function useProjectsBoard() {
       return;
     }
 
-    if (overId.includes(":")) {
-      const overItem = itemsMap.get(overId);
-      if (overItem) {
-        const targetColumn = getWorkItemColumn(overItem);
-        let position: "before" | "after" = "before";
-        const translatedTop = active.rect.current.translated?.top;
-        if (translatedTop != null && over.rect) {
-          const activeMidY =
-            translatedTop + (active.rect.current.translated?.height || 0) / 2;
-          const overMidY = over.rect.top + over.rect.height / 2;
-          if (activeMidY > overMidY) {
-            position = "after";
-          }
+    if (overItem) {
+      let position: "before" | "after" = "before";
+      const translatedTop = active.rect.current.translated?.top;
+      if (translatedTop != null && over.rect) {
+        const activeMidY =
+          translatedTop + (active.rect.current.translated?.height || 0) / 2;
+        const overMidY = over.rect.top + over.rect.height / 2;
+        if (activeMidY > overMidY) {
+          position = "after";
         }
-
-        setDropIndicator((prev) => {
-          if (
-            prev?.column === targetColumn &&
-            prev?.itemKey === overId &&
-            prev?.position === position
-          ) {
-            return prev;
-          }
-          return {
-            column: targetColumn,
-            itemKey: overId,
-            position,
-          };
-        });
       }
+
+      setDropIndicator((prev) => {
+        if (
+          prev?.column === targetColumn &&
+          prev?.itemKey === overId &&
+          prev?.position === position
+        ) {
+          return prev;
+        }
+        return {
+          column: targetColumn,
+          itemKey: overId,
+          position,
+        };
+      });
     }
   };
 
@@ -221,6 +238,7 @@ export function useProjectsBoard() {
       const newStatus = mapColumnToStatus(item._type, targetColumn);
       if (!newStatus) {
         toast.info(`Transisi status tidak didukung untuk kolom "${targetColumn}"`);
+        setAnnouncement(`Transisi status tidak didukung untuk kolom ${targetColumn}`);
         return;
       }
 
@@ -318,6 +336,12 @@ export function useProjectsBoard() {
 
     // Different column: status update
     await moveToColumn(activeItemData, targetColumn);
+  };
+
+  const handleDragCancel = () => {
+    setActiveItem(null);
+    clearDropIndicator();
+    setAnnouncement("Drag cancelled");
   };
 
   const handleToggleSelect = (key: string) => {
@@ -427,6 +451,7 @@ export function useProjectsBoard() {
     itemsByColumn,
     activeItem,
     dropIndicator,
+    activeFilterTypes: projectsFilters.types,
     selectedKeys,
     announcement,
     showArchived,
@@ -437,6 +462,7 @@ export function useProjectsBoard() {
     handleDragStart,
     handleDragOver,
     handleDragEnd,
+    handleDragCancel,
     moveToColumn,
     handleToggleSelect,
     handleToggleSelectAll,

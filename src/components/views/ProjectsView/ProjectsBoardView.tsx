@@ -15,6 +15,7 @@ import {
   PROJECTS_COLUMN_ORDER,
   PROJECTS_COLUMN_ORDER_WITH_ARCHIVED,
   mapColumnToStatus,
+  getUnsupportedColumnInfo,
 } from "@/lib/marcom/workItems";
 import { ProjectsBoardColumn } from "./ProjectsBoardColumn";
 import { ProjectsWorkItemCard } from "./ProjectsWorkItemCard";
@@ -40,6 +41,7 @@ export function ProjectsBoardView({ onSelectItem }: ProjectsBoardViewProps) {
     itemsByColumn,
     activeItem,
     dropIndicator,
+    activeFilterTypes,
     selectedKeys,
     announcement,
     showArchived,
@@ -50,6 +52,7 @@ export function ProjectsBoardView({ onSelectItem }: ProjectsBoardViewProps) {
     handleDragStart,
     handleDragOver,
     handleDragEnd,
+    handleDragCancel,
     moveToColumn,
     handleToggleSelect,
     handleToggleSelectAll,
@@ -134,30 +137,41 @@ export function ProjectsBoardView({ onSelectItem }: ProjectsBoardViewProps) {
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
       >
         <div className="flex-1 overflow-x-auto overflow-y-hidden pb-2">
           <div className="flex gap-3 h-full min-w-max">
-            {(showArchived ? PROJECTS_COLUMN_ORDER_WITH_ARCHIVED : PROJECTS_COLUMN_ORDER).map((column) => (
-              <ProjectsBoardColumn
-                key={column}
-                column={column}
-                className={column === "Archived" ? "opacity-60" : undefined}
-                items={itemsByColumn.get(column) || []}
-                onSelect={handleSelect}
-                dropIndicator={dropIndicator?.column === column ? dropIndicator : null}
-                selectedKeys={selectedKeys}
-                onToggleSelect={handleToggleSelect}
-                onToggleSelectAll={handleToggleSelectAll}
-                onMoveToColumn={moveToColumn}
-                onInitiateCreate={(type, col) =>
-                  setCreateRequest({
-                    type,
-                    status: mapColumnToStatus(type, col) || undefined,
-                  })
-                }
-                density={density}
-              />
-            ))}
+            {(showArchived ? PROJECTS_COLUMN_ORDER_WITH_ARCHIVED : PROJECTS_COLUMN_ORDER).map((column) => {
+              const unsupportedInfo = getUnsupportedColumnInfo({
+                column,
+                activeItemType: activeItem?._type ?? null,
+                filterTypes: activeFilterTypes,
+                showArchived,
+              });
+
+              return (
+                <ProjectsBoardColumn
+                  key={column}
+                  column={column}
+                  className={column === "Archived" ? "opacity-60" : undefined}
+                  items={itemsByColumn.get(column) || []}
+                  onSelect={handleSelect}
+                  dropIndicator={dropIndicator?.column === column ? dropIndicator : null}
+                  selectedKeys={selectedKeys}
+                  onToggleSelect={handleToggleSelect}
+                  onToggleSelectAll={handleToggleSelectAll}
+                  onMoveToColumn={moveToColumn}
+                  onInitiateCreate={(type, col) =>
+                    setCreateRequest({
+                      type,
+                      status: mapColumnToStatus(type, col) || undefined,
+                    })
+                  }
+                  density={density}
+                  unsupportedInfo={unsupportedInfo}
+                />
+              );
+            })}
           </div>
         </div>
 

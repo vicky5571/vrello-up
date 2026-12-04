@@ -6,6 +6,13 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ## [2026-12-04]
 
+- `feat(projects)`: Kanban board unsupported column overlay and type-filter affordance (ADR-0114)
+  - Exported `UnsupportedColumnInfo`, `WORK_ITEM_TYPE_LABELS`, `getEffectiveColumnTypes`, `isColumnSupportedForTypes`, and `getUnsupportedColumnInfo` in `src/lib/marcom/workItems.ts`, with unit tests in `src/lib/marcom/workItems.test.ts` (10/10 pass).
+  - Updated `src/components/views/ProjectsView/useProjectsBoard.ts` to expose `activeFilterTypes`, guard `handleDragOver` against unsupported columns/cards, add `handleDragCancel` (`Escape` cancel reset + live announcement), and preserve the runtime `mapColumnToStatus` guard in `moveToColumn`.
+  - Updated `src/components/views/ProjectsView/ProjectsBoardColumn.tsx` and `src/components/views/ProjectsView/ProjectsBoardView.tsx` (213 LOC) to keep `useDroppable` active while rendering `pointer-events-none` unsupported overlays (`Status Tidak Didukung` / `Tidak Dapat Dipindah ke Sini`), amber drag-hover warning rings, archived-aware supported-status hints, and component invariant tests in `src/components/views/ProjectsView/projectsBoardUnsupportedOverlay.test.ts` (3/3 pass).
+  - Spec: `docs/superpowers/specs/2026-12-04-kanban-unsupported-column-overlay-and-type-filter-affordance-design.md` | Plan: `docs/superpowers/plans/2026-12-04-kanban-unsupported-column-overlay-and-type-filter-affordance.md` | Refs: `docs/adr/0114-kanban-unsupported-column-overlay-and-type-filter-affordance.md`
+  - Verification: Targeted `ProjectsView` & `marcom` logic tests (32/32 pass), `npx eslint` (0 errors), `npm run drift:check` (141/141 spec-plan pairs, 0 drift), and `npm run build:check` (0 errors) passed; full `npm test` ran 1166 pass / 2 fail due to unrelated local DB state (`placementOutletGuard.test.ts` expecting `DRAFT` on `outlet-mgl-001` currently `APPROVED`); browser QA pending manual check.
+
 - `fix(documents)`: Document cards skeleton loader, error state recovery, and upload CTA guard (ADR-0113)
   - Created `src/components/views/DocumentsView/documentCardsView.test.ts` (68 LOC) testing skeleton card invariants, error retry callback/copy, render precedence, and `canUpload` empty-state guard.
   - Exported `DocumentCardsSkeleton` (`count = 8`, `role="presentation"`, `aria-hidden="true"`, responsive `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4`, `animate-pulse`, `hidden sm:flex` for `idx >= 4`) and added `isLoading`/`error`/`onRetry` (`"Coba Lagi"`) recovery to `src/components/views/DocumentsView/DocumentCardsView.tsx` (317 LOC).

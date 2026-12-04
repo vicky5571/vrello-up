@@ -6,8 +6,9 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, Check, Sparkles, CalendarDays, MapPin } from "lucide-react";
+import { Plus, Check, Sparkles, CalendarDays, MapPin, Ban } from "lucide-react";
 import type { MarcomWorkItem, ProjectsColumn, MarcomWorkItemType } from "@/types";
+import type { UnsupportedColumnInfo } from "@/lib/marcom/workItems";
 import { ProjectsWorkItemCard } from "./ProjectsWorkItemCard";
 import { DropLineIndicator } from "./DropLineIndicator";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ interface ProjectsBoardColumnProps {
   onInitiateCreate?: (type: MarcomWorkItemType, column: ProjectsColumn) => void;
   density?: "compact" | "default" | "relaxed";
   className?: string;
+  unsupportedInfo?: UnsupportedColumnInfo | null;
 }
 
 const COLUMN_COLORS: Record<ProjectsColumn, { dot: string; countBadge: string }> = {
@@ -72,10 +74,13 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
   onInitiateCreate,
   density = "default",
   className,
+  unsupportedInfo = null,
 }: ProjectsBoardColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: column,
   });
+  const isSupportedDropOver = isOver && !unsupportedInfo;
+  const isUnsupportedDropOver = isOver && Boolean(unsupportedInfo);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const colors = COLUMN_COLORS[column] || COLUMN_COLORS["To Do"];
@@ -87,7 +92,8 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
       ref={setNodeRef}
       className={cn(
         "flex flex-col shrink-0 w-72 rounded-2xl bg-slate-50/60 dark:bg-[#151823]/70 border border-slate-200/70 dark:border-slate-800/80 p-2.5 transition-colors max-h-full",
-        isOver && "ring-2 ring-blue-500/40 bg-blue-50/20 dark:bg-blue-950/20",
+        isSupportedDropOver && "ring-2 ring-blue-500/40 bg-blue-50/20 dark:bg-blue-950/20",
+        isUnsupportedDropOver && "ring-2 ring-amber-500/45 bg-amber-50/20 dark:bg-amber-950/20",
         className,
       )}
     >
@@ -188,44 +194,96 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
         </div>
       </div>
 
-      {/* Cards List */}
-      <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 scrollbar-thin">
-        <SortableContext
-          items={items.map((i) => `${i._type}:${i.id}`)}
-          strategy={verticalListSortingStrategy}
-        >
-          {items.map((item) => {
-            const key = `${item._type}:${item.id}`;
-            const isIndicatorTarget = dropIndicator?.itemKey === key;
-
-            return (
-              <div key={key}>
-                {isIndicatorTarget && dropIndicator.position === "before" && (
-                  <DropLineIndicator position="before" />
-                )}
-                <ProjectsWorkItemCard
-                  item={item}
-                  onSelect={onSelect}
-                  selected={selectedKeys.has(key)}
-                  onToggleSelect={onToggleSelect}
-                  onMoveToColumn={onMoveToColumn}
-                  density={density}
-                />
-                {isIndicatorTarget && dropIndicator.position === "after" && (
-                  <DropLineIndicator position="after" />
-                )}
-              </div>
-            );
-          })}
-        </SortableContext>
-
-        {dropIndicator?.position === "bottom" && (
-          <DropLineIndicator position="bottom" />
+      {/* Body Wrapper (anchors overlay above cards without covering column header) */}
+      <div
+        className={cn(
+          "relative flex-1 min-h-0 flex flex-col",
+          unsupportedInfo && "min-h-[160px]",
         )}
+      >
+        {/* Cards List */}
+        <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 scrollbar-thin">
+          <SortableContext
+            items={items.map((i) => `${i._type}:${i.id}`)}
+            strategy={verticalListSortingStrategy}
+          >
+            {items.map((item) => {
+              const key = `${item._type}:${item.id}`;
+              const isIndicatorTarget = dropIndicator?.itemKey === key;
 
-        {items.length === 0 && (
-          <div className="py-8 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 dark:border-slate-800/60 rounded-xl">
-            Drop cards here
+              return (
+                <div key={key}>
+                  {isIndicatorTarget && dropIndicator.position === "before" && (
+                    <DropLineIndicator position="before" />
+                  )}
+                  <ProjectsWorkItemCard
+                    item={item}
+                    onSelect={onSelect}
+                    selected={selectedKeys.has(key)}
+                    onToggleSelect={onToggleSelect}
+                    onMoveToColumn={onMoveToColumn}
+                    density={density}
+                  />
+                  {isIndicatorTarget && dropIndicator.position === "after" && (
+                    <DropLineIndicator position="after" />
+                  )}
+                </div>
+              );
+            })}
+          </SortableContext>
+
+          {dropIndicator?.position === "bottom" && (
+            <DropLineIndicator position="bottom" />
+          )}
+
+          {items.length === 0 && !unsupportedInfo && (
+            <div className="py-8 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 dark:border-slate-800/60 rounded-xl">
+              Drop cards here
+            </div>
+          )}
+        </div>
+
+        {/* Non-blocking overlay keeps useDroppable active to prevent neighbor column spillover */}
+        {unsupportedInfo && (
+          <div
+            data-testid={`unsupported-column-overlay-${column}`}
+            className={cn(
+              "absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center p-4 text-center rounded-xl border border-dashed backdrop-blur-[2px] transition-colors",
+              isUnsupportedDropOver
+                ? "bg-amber-50/90 dark:bg-amber-950/85 border-amber-400/80 dark:border-amber-500/60"
+                : "bg-slate-100/85 dark:bg-[#0f121b]/88 border-slate-300/80 dark:border-slate-700/80",
+            )}
+          >
+            <div
+              className={cn(
+                "w-9 h-9 rounded-full flex items-center justify-center mb-2",
+                isUnsupportedDropOver
+                  ? "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"
+                  : "bg-slate-200/80 text-slate-500 dark:bg-slate-800/90 dark:text-slate-400",
+              )}
+            >
+              <Ban className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <p
+              className={cn(
+                "text-xs font-semibold",
+                isUnsupportedDropOver
+                  ? "text-amber-800 dark:text-amber-200"
+                  : "text-slate-700 dark:text-slate-200",
+              )}
+            >
+              {isUnsupportedDropOver
+                ? "Tidak Dapat Dipindah ke Sini"
+                : "Status Tidak Didukung"}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+              {unsupportedInfo.reasonText}
+            </p>
+            {unsupportedInfo.supportedColumnsHint.length > 0 && (
+              <p className="mt-2.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-white/85 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-700/60 rounded-lg px-2.5 py-1">
+                Didukung: {unsupportedInfo.supportedColumnsHint.join(" · ")}
+              </p>
+            )}
           </div>
         )}
       </div>

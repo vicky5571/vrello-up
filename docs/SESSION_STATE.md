@@ -8,7 +8,8 @@
 
 **Date:** 2026-12-04  
 **Active Branch:** `vicky`  
-**Active Feature:** Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113) — **CODE & UNIT TESTS APPLIED; FULL SUITE HAS UNRELATED DB FAILURES & BROWSER QA PENDING**  
+**Active Feature:** Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114) — **CODE, UNIT TESTS & TYPE/DRIFT CHECKS COMPLETE; UNRELATED `placementOutletGuard.test.ts` DB STATUS FAILURE & BROWSER QA PENDING**  
+**Previous Feature:** Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113) — **COMMITTED (`0d82f03`)**  
 **Previous Feature:** OutletFormModal CustomDropdown Standardization — **COMMITTED (`ae62aac`)**  
 **Previous Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **COMMITTED (`7f284da`)**  
 **Previous Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **COMMITTED (`ff0c8c3`)**  
@@ -98,7 +99,27 @@
 
 ## What Was Completed This Session
 
-1. **Implementasi Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113 — Code & Unit Tests Applied; Verification Gate Pending):**
+1. **Implementasi Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114 — Code & Unit Tests Complete; Full Suite Blocked Only by Unrelated `outlet-mgl-001` DB State):**
+   - **Phase 1: Pure Compatibility Helpers & Unit Tests (`src/lib/marcom/workItems.ts` & `src/lib/marcom/workItems.test.ts`):**
+     - Mengekspor `UnsupportedColumnInfo`, `WORK_ITEM_TYPE_LABELS`, `getEffectiveColumnTypes` (memprioritaskan konteks drag `[activeItemType]` atas filter aktif), `isColumnSupportedForTypes` (mendukung mode `"All"` serta union multi-select filter), dan `getUnsupportedColumnInfo` (pesan alasan bahasa Indonesia & hint kolom didukung yang sadar status `showArchived`).
+     - Menambahkan unit tests di `workItems.test.ts` (**10/10 passing**).
+   - **Phase 2: Drag Hover Guard, Filter Exposure & Cancel Handling (`src/components/views/ProjectsView/useProjectsBoard.ts`):**
+     - Menambahkan helper `clearDropIndicator`, menjaga `handleDragOver` agar membersihkan `dropIndicator` dan langsung return saat target kolom/kartu tidak mendukung `activeItemData._type`, mempertahankan guard runtime `mapColumnToStatus` + `toast.info` di `moveToColumn`, menambahkan `handleDragCancel`, dan mengekspor `activeFilterTypes: projectsFilters.types` serta `handleDragCancel`.
+   - **Phase 3: Non-Blocking Column Overlay & Board Wiring (`ProjectsBoardColumn.tsx`, `ProjectsBoardView.tsx`, & `projectsBoardUnsupportedOverlay.test.ts`):**
+     - Menjaga `useDroppable({ id: column })` tetap aktif (mencegah fallback `closestCenter` membocorkan drop ke kolom tetangga), mengganti highlight `isOver` menjadi ring/surface amber saat kolom unsupported, membungkus daftar kartu dengan `relative flex-1 min-h-0 flex flex-col` (dengan `min-h-[160px]` saat overlaid) agar header & tombol `+` tidak tertutup, menyembunyikan prompt `"Drop cards here"` di balik overlay, dan merender overlay `pointer-events-none` dengan `data-testid={`unsupported-column-overlay-${column}`}` serta ikon `Ban aria-hidden="true"`.
+     - Menghubungkan `activeFilterTypes`, `handleDragCancel`, dan `getUnsupportedColumnInfo` di `ProjectsBoardView.tsx` (213 LOC, $\le 250$ LOC).
+     - Menambahkan test invariants di `src/components/views/ProjectsView/projectsBoardUnsupportedOverlay.test.ts` (**3/3 passing**).
+   - **Phase 4: Verification Gates & Blockers:**
+     - Targeted tests (`workItems.test.ts`, `projectsBoardUnsupportedOverlay.test.ts`): **13/13 pass, 0 fail**.
+     - `npx eslint` pada 6 file terkait ADR-0114: **0 errors**.
+     - `npm run drift:check`: ✅ PASS (`141/141` spec-plan pairs valid, `0` drift).
+     - `npm run build:check`: ✅ PASS (`tsc --noEmit`, exit code `0`).
+     - `npm test`: ⚠️ 1,166 pass / 2 fail (`tests: 1168`, `suites: 205`) — seluruh test ADR-0114, `ProjectsView`, dan `inventoryApi.test.ts` lulus; kegagalan hanya pada `src/app/api/marcom/placements/placementOutletGuard.test.ts:40` (di luar cakupan ADR-0114, karena `outlet-mgl-001` berstatus `APPROVED` bukan `DRAFT` di DB lokal; stray placement row `cmx95gb590001je4ro55ke4ky` telah dibersihkan).
+     - Verifikasi manual browser (`http://localhost:3000/?mode=tasks&view=board`): ⚠️ Belum dijalankan (`chrome_devtools` MCP tidak tersedia di sesi ini).
+   - **Next Step / Pickup Instructions:**
+     - Verifikasi manual drag & drop / filter pills di `http://localhost:3000/?mode=tasks&view=board`, putuskan penanganan status DB `outlet-mgl-001`, perbarui `CHANGELOG.md`, dan commit ADR-0114 saat diminta.
+
+2. **Implementasi Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113 — Committed `0d82f03`):**
    - **Phase 1: `DocumentCardsSkeleton`, Error State & Invariant Tests (`src/components/views/DocumentsView/DocumentCardsView.tsx` & `documentCardsView.test.ts`):**
      - Mengekspor `DocumentCardsSkeleton` (`count = 8`, `role="presentation"`, `aria-hidden="true"`, grid responsif `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4`, `animate-pulse`, serta `hidden sm:flex` untuk kartu `idx >= 4`).
      - Memperluas `DocumentCardsViewProps` dengan `isLoading?: boolean`, `error?: string | null`, dan `onRetry?: () => void`.
