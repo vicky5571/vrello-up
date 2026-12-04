@@ -192,4 +192,20 @@ describe("MoreAppsMenu & SettingsModal YAGNI Elimination (ADR-0031)", () => {
       "Expected TopNav not to select setExportCenterOpen from store"
     );
   });
+
+  it("places Status Guide ('?') trigger below Export Center invoking ProjectsStatusGuideStore (ADR-0115)", () => {
+    const exportIdx = moreContent.indexOf("Export Center");
+    const guideIdx = moreContent.indexOf("Status Guide");
+    const backupIdx = moreContent.indexOf("Backup & Data");
+
+    assert.ok(exportIdx !== -1 && guideIdx !== -1 && backupIdx !== -1);
+    assert.ok(
+      exportIdx < guideIdx && guideIdx < backupIdx,
+      "Expected Status Guide button directly below Export Center and above Backup & Data"
+    );
+    assert.ok(
+      moreContent.includes("useProjectsStatusGuideStore"),
+      "Expected MoreAppsMenu to trigger useProjectsStatusGuideStore"
+    );
+  });
 });

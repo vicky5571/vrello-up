@@ -10,8 +10,10 @@ import {
   X,
   Grid3X3,
   FileSpreadsheet,
+  HelpCircle,
 } from "lucide-react";
 import { useWorkspaceStore } from "@/lib/store/useWorkspaceStore";
+import { useProjectsStatusGuideStore } from "@/components/views/ProjectsView/useProjectsStatusGuideStore";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
 
@@ -160,6 +162,24 @@ export function MoreAppsMenu({ isOpen, onClose }: MoreAppsMenuProps) {
                 </div>
                 <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
                   CSV / PDF
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  useProjectsStatusGuideStore.getState().openGuide(null);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                title="Panduan kategori & status work item"
+              >
+                <div className="flex items-center gap-2.5">
+                  <HelpCircle className="w-4 h-4 text-blue-500" aria-hidden="true" />
+                  <span className="font-semibold">Status Guide</span>
+                </div>
+                <span className="text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded">
+                  ?
                 </span>
               </button>
             </div>

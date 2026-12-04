@@ -22,6 +22,13 @@ const ExportCenter = dynamic(
   () => import("@/components/layout/ExportCenter").then((m) => m.ExportCenter),
   { ssr: false },
 );
+const ProjectsStatusGuideModal = dynamic(
+  () =>
+    import("@/components/views/ProjectsView/ProjectsStatusGuideModal").then(
+      (m) => m.ProjectsStatusGuideModal,
+    ),
+  { ssr: false },
+);
 const MobileBottomNav = dynamic(
   () => import("@/components/layout/MobileBottomNav").then((m) => m.MobileBottomNav),
   { ssr: false },
@@ -76,6 +83,7 @@ export default function WorkspacePage() {
         <BranchDetailDrawer />
         <CommandPalette />
         <ExportCenter />
+        <ProjectsStatusGuideModal />
 
         {/* Mobile Bottom Navigation */}
         <MobileBottomNav />

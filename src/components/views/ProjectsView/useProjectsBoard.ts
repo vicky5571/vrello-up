@@ -29,6 +29,7 @@ import {
   isColumnSupportedForTypes,
 } from "@/lib/marcom/workItems";
 import { applyProjectsFilters } from "@/lib/marcom/projectsFilters";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 
 export function useProjectsBoard() {
   const {
@@ -237,7 +238,13 @@ export function useProjectsBoard() {
 
       const newStatus = mapColumnToStatus(item._type, targetColumn);
       if (!newStatus) {
-        toast.info(`Transisi status tidak didukung untuk kolom "${targetColumn}"`);
+        toast.info(`Transisi status tidak didukung untuk kolom "${targetColumn}"`, {
+          action: {
+            label: "Panduan",
+            onClick: () =>
+              useProjectsStatusGuideStore.getState().openGuide(item._type),
+          },
+        });
         setAnnouncement(`Transisi status tidak didukung untuk kolom ${targetColumn}`);
         return;
       }

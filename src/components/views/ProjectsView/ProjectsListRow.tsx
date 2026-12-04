@@ -8,6 +8,7 @@ import {
   Check,
   AlertCircle,
   MoreHorizontal,
+  HelpCircle,
 } from "lucide-react";
 import type {
   MarcomWorkItem,
@@ -22,6 +23,7 @@ import {
   getWorkItemPic,
   getWorkItemSubStatus,
 } from "@/lib/marcom/workItems";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 import { cn } from "@/lib/utils";
 
 interface ProjectsListRowProps {
@@ -299,6 +301,19 @@ export function ProjectsListRow({
                   {st}
                 </button>
               ))}
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsStatusDropdownOpen(false);
+                  useProjectsStatusGuideStore.getState().openGuide(item._type);
+                }}
+                className="w-full flex items-center gap-1.5 text-left px-3 py-1.5 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Lihat pemetaan Kanban</span>
+              </button>
             </div>
           )}
         </div>

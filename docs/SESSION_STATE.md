@@ -6,9 +6,10 @@
 
 ## Current Status
 
-**Date:** 2026-12-04  
+**Date:** 2026-12-05  
 **Active Branch:** `vicky`  
-**Active Feature:** Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114) — **CODE, UNIT TESTS & TYPE/DRIFT CHECKS COMPLETE; UNRELATED `placementOutletGuard.test.ts` DB STATUS FAILURE & BROWSER QA PENDING**  
+**Active Feature:** Kanban Category & Status Guide Modal, Multi-Popup Trigger Store, and Legacy REVISION_NEEDED Normalization (ADR-0115) — **CODE, UNIT TESTS & TYPE/DRIFT CHECKS COMPLETE; UNRELATED `placementOutletGuard.test.ts` DB STATUS FAILURE & BROWSER QA PENDING**  
+**Previous Feature:** Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114) — **COMMITTED (`8687cb9`)**  
 **Previous Feature:** Document Cards Skeleton Loader, Error State Recovery, and Empty-State Upload CTA Guard (ADR-0113) — **COMMITTED (`0d82f03`)**  
 **Previous Feature:** OutletFormModal CustomDropdown Standardization — **COMMITTED (`ae62aac`)**  
 **Previous Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **COMMITTED (`7f284da`)**  
@@ -99,7 +100,27 @@
 
 ## What Was Completed This Session
 
-1. **Implementasi Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114 — Code & Unit Tests Complete; Full Suite Blocked Only by Unrelated `outlet-mgl-001` DB State):**
+1. **Implementasi Kanban Category & Status Guide Modal, Multi-Popup Trigger Store, and Legacy REVISION_NEEDED Normalization (ADR-0115 — Code & Unit Tests Complete; Full Suite Blocked Only by Unrelated `outlet-mgl-001` DB State):**
+   - **Phase 1: Pure Compatibility Guide Data & Legacy Status Normalization (`src/lib/marcom/workItems.ts` & `src/lib/marcom/workItems.test.ts`):**
+     - Menambahkan `normalizeContentStatus` (`"REVISION_NEEDED"` $\rightarrow$ `"REVISION"`) pada `getWorkItemColumn` dan `getWorkItemSubStatus`.
+     - Mengekspor `CONTENT_SUB_STATUS`, `EVENT_SUB_STATUS`, `PLACEMENT_SUB_STATUS`, serta interface `GuideStatusDetail`, `CategoryGuideSummary`, dan `getProjectsStatusGuideData()` untuk membangun matriks kolom Kanban + pemetaan sub-status DB/List secara dinamis dari SSOT.
+     - Menambahkan unit tests di `workItems.test.ts` (**12/12 passing**).
+   - **Phase 2: Ephemeral Store, Accessible Centered Dialog & Component Tests (`useProjectsStatusGuideStore.ts`, `ProjectsStatusGuideModal.tsx`, `projectsStatusGuide.test.ts`):**
+     - Membuat Zustand store non-persisted `useProjectsStatusGuideStore` (`isOpen`, `focusType`, `openGuide`, `setFocusType`, `closeGuide`) tanpa mengubah `useWorkspaceStore.ts`.
+     - Membuat dialog responsif `ProjectsStatusGuideModal` (`role="dialog"`, `aria-modal="true"`, `overscroll-contain`, manajemen fokus + `Escape`/backdrop close, tab filter kategori `Semua`/`Content`/`Event`/`Placement`, matriks kolom desktop + kartu mobile, pemetaan dua lapis List/DB $\leftrightarrow$ Kanban, dan callout Content `In Review` & `REVISION`).
+     - Menambahkan test unit store & source invariants di `projectsStatusGuide.test.ts` (**4/4 passing**) serta test `MoreAppsMenu` di `MoreAppsMenu.test.ts` (**10/10 passing**).
+   - **Phase 3 & 4: Global Mount, Quick Tools & Apps, Kanban, Overlay, Toast & List Integration:**
+     - **Global Mount & Quick Tools & Apps (`src/app/page.tsx`, `src/components/modals/MoreAppsMenu.tsx`):** Memindahkan mount `<ProjectsStatusGuideModal />` ke `WorkspacePage` (`dynamic(..., { ssr: false })`) dan menambahkan tombol **Status Guide** (`?`) tepat di bawah **Export Center** dalam menu `Quick Tools & Apps` agar dapat dibuka dari seluruh halaman.
+     - **Kanban Board (`ProjectsBoardView.tsx`):** Menambahkan tombol `?` (`HelpCircle`) di samping `"Tampilkan Arsip"`.
+     - **Kanban Column (`ProjectsBoardColumn.tsx`):** Menambahkan tombol `"Lihat Panduan Status"` di dalam overlay unsupported kolom **khusus saat `unsupportedInfo.mode === "filter"`** (dengan `pointer-events-auto`, tanpa `disabled:`), serta tombol footer `"Panduan Kategori & Status"` di menu `+`.
+     - **Work Item Card & Board Hook (`ProjectsWorkItemCard.tsx`, `useProjectsBoard.ts`):** Menambahkan footer `"Panduan status"` di menu pindah kolom kartu (`...`) serta tombol aksi Sonner `{ label: "Panduan", ... }` di `toast.info` saat drop ditolak.
+     - **List View (`ProjectsListView.tsx`, `ProjectsListHeader.tsx`, `ProjectsListRow.tsx`, `useProjectsList.ts`):** Menambahkan tombol `?` di samping Refresh, tombol `"Lihat pemetaan Kanban"` pada dropdown status baris, serta menormalisasi `"REVISION_NEEDED"` di `groupBy === "status"`.
+   - **Verification Gates & Blockers:**
+     - Targeted tests (`MoreAppsMenu.test.ts`, `workItems.test.ts`, `projectsFilters.test.ts`, `projectsStatusGuide.test.ts`, `projectsBoardUnsupportedOverlay.test.ts`, `ProjectsDetailDrawerHost.test.ts`, `createModalHelpers.test.ts`), `eslint`, `npm run drift:check`, `npm run build:check`, dan `npm run test:smoke` lulus; QA browser manual pending (`chrome_devtools` MCP tidak tersedia).
+   - **Next Step / Pickup Instructions:**
+     - Verifikasi manual popup `?`, trigger overlay/dropdown/toast, dan kartu `post-007` (`REVISION_NEEDED`) di `/?mode=tasks&view=board` dan `/?mode=tasks&view=list`, perbarui `CHANGELOG.md`, lalu commit sesuai permintaan user.
+
+2. **Implementasi Kanban Board Unsupported Column Overlay and Type-Filter Affordance (ADR-0114 — Committed `8687cb9`):**
    - **Phase 1: Pure Compatibility Helpers & Unit Tests (`src/lib/marcom/workItems.ts` & `src/lib/marcom/workItems.test.ts`):**
      - Mengekspor `UnsupportedColumnInfo`, `WORK_ITEM_TYPE_LABELS`, `getEffectiveColumnTypes` (memprioritaskan konteks drag `[activeItemType]` atas filter aktif), `isColumnSupportedForTypes` (mendukung mode `"All"` serta union multi-select filter), dan `getUnsupportedColumnInfo` (pesan alasan bahasa Indonesia & hint kolom didukung yang sadar status `showArchived`).
      - Menambahkan unit tests di `workItems.test.ts` (**10/10 passing**).

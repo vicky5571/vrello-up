@@ -16,6 +16,7 @@ import {
   getWorkItemDate,
   getWorkItemPic,
   mapColumnToStatus,
+  normalizeContentStatus,
 } from "@/lib/marcom/workItems";
 import { applyProjectsFilters } from "@/lib/marcom/projectsFilters";
 
@@ -130,8 +131,10 @@ export function useProjectsList() {
         key = item._type;
         label = item._type === "content" ? "Content Posts" : item._type === "event" ? "Field Events" : "Placements";
       } else if (groupBy === "status") {
-        key = item.status;
-        label = item.status;
+        const normalized =
+          item._type === "content" ? normalizeContentStatus(item.status) : item.status;
+        key = normalized;
+        label = normalized;
       } else if (groupBy === "branch") {
         const br = item._type === "placement" ? item.outlet?.branchId : item.branchName;
         key = br || "unassigned";

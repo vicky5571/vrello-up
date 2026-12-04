@@ -6,11 +6,12 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, Check, Sparkles, CalendarDays, MapPin, Ban } from "lucide-react";
+import { Plus, Check, Sparkles, CalendarDays, MapPin, Ban, HelpCircle } from "lucide-react";
 import type { MarcomWorkItem, ProjectsColumn, MarcomWorkItemType } from "@/types";
 import type { UnsupportedColumnInfo } from "@/lib/marcom/workItems";
 import { ProjectsWorkItemCard } from "./ProjectsWorkItemCard";
 import { DropLineIndicator } from "./DropLineIndicator";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 import { cn } from "@/lib/utils";
 
 interface ProjectsBoardColumnProps {
@@ -83,6 +84,7 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
   const isUnsupportedDropOver = isOver && Boolean(unsupportedInfo);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const openGuide = useProjectsStatusGuideStore((s) => s.openGuide);
   const colors = COLUMN_COLORS[column] || COLUMN_COLORS["To Do"];
   const allInColumnSelected =
     items.length > 0 && items.every((i) => selectedKeys.has(`${i._type}:${i.id}`));
@@ -186,6 +188,18 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
                       <MapPin className="w-3.5 h-3.5 text-purple-500" />
                       <span>Media Placement</span>
                     </button>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        openGuide(null);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 font-medium text-left cursor-pointer"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Panduan Kategori &amp; Status</span>
+                    </button>
                   </div>
                 </>
               )}
@@ -283,6 +297,23 @@ export const ProjectsBoardColumn = memo(function ProjectsBoardColumn({
               <p className="mt-2.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-white/85 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-700/60 rounded-lg px-2.5 py-1">
                 Didukung: {unsupportedInfo.supportedColumnsHint.join(" · ")}
               </p>
+            )}
+            {unsupportedInfo.mode === "filter" && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openGuide(
+                    unsupportedInfo.activeTypes.length === 1
+                      ? unsupportedInfo.activeTypes[0]
+                      : null,
+                  );
+                }}
+                className="mt-2.5 pointer-events-auto inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-white/90 dark:bg-slate-900/90 border border-blue-200/70 dark:border-blue-800/60 rounded-lg px-2.5 py-1 cursor-pointer shadow-2xs"
+              >
+                <HelpCircle className="w-3 h-3" aria-hidden="true" />
+                <span>Lihat Panduan Status</span>
+              </button>
             )}
           </div>
         )}

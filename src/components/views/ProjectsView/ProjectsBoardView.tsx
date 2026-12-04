@@ -9,7 +9,7 @@ import {
   type CollisionDetection,
   defaultDropAnimationSideEffects,
 } from "@dnd-kit/core";
-import { RefreshCw, Kanban } from "lucide-react";
+import { RefreshCw, Kanban, HelpCircle } from "lucide-react";
 import type { MarcomWorkItem } from "@/types";
 import {
   PROJECTS_COLUMN_ORDER,
@@ -22,6 +22,7 @@ import { ProjectsWorkItemCard } from "./ProjectsWorkItemCard";
 import { ProjectsBulkActionBar } from "./ProjectsBulkActionBar";
 import { ProjectsDetailDrawerHost } from "./ProjectsDetailDrawerHost";
 import { ProjectsCreateModalHost } from "./ProjectsCreateModalHost";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 import type { CreateWorkItemRequest } from "./createModalHelpers";
 import { useProjectsBoard } from "./useProjectsBoard";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export function ProjectsBoardView({ onSelectItem }: ProjectsBoardViewProps) {
     handleBulkMove,
     handleBulkDelete,
   } = useProjectsBoard();
+  const openGuide = useProjectsStatusGuideStore((s) => s.openGuide);
 
   const collisionDetectionStrategy: CollisionDetection = useCallback((args) => {
     const pointerCollisions = pointerWithin(args);
@@ -116,6 +118,18 @@ export function ProjectsBoardView({ onSelectItem }: ProjectsBoardViewProps) {
             title={showArchived ? "Hide archived items" : "Show archived items"}
           >
             {showArchived ? "Sembunyikan Arsip" : "Tampilkan Arsip"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              openGuide(activeFilterTypes.length === 1 ? activeFilterTypes[0] : null)
+            }
+            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors"
+            title="Panduan kategori & status Kanban"
+            aria-label="Panduan kategori & status Kanban"
+          >
+            <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
 
           <button

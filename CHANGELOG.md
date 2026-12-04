@@ -4,6 +4,16 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ---
 
+## [2026-12-05]
+
+- `feat(projects)`: Kanban category & status guide modal, multi-surface triggers, global Quick Tools entry, and `REVISION_NEEDED` normalization (ADR-0115)
+  - Normalized legacy `"REVISION_NEEDED"` to `"REVISION"` in `src/lib/marcom/workItems.ts` (`normalizeContentStatus`, `getWorkItemColumn`, `getWorkItemSubStatus`) and `src/components/views/ProjectsView/useProjectsList.ts` (`groupBy === "status"`).
+  - Exported `CONTENT_SUB_STATUS`, `EVENT_SUB_STATUS`, `PLACEMENT_SUB_STATUS`, and `getProjectsStatusGuideData()` in `src/lib/marcom/workItems.ts`, with unit tests in `src/lib/marcom/workItems.test.ts` (12/12 pass).
+  - Created ephemeral store `src/components/views/ProjectsView/useProjectsStatusGuideStore.ts`, accessible centered dialog `src/components/views/ProjectsView/ProjectsStatusGuideModal.tsx`, and invariant tests in `src/components/views/ProjectsView/projectsStatusGuide.test.ts` (4/4 pass).
+  - Mounted `ProjectsStatusGuideModal` globally in `src/app/page.tsx` (93 LOC) and wired triggers across `src/components/modals/MoreAppsMenu.tsx` (`Status Guide (?)` below `Export Center`, tested in `MoreAppsMenu.test.ts` 10/10 pass), `ProjectsBoardView.tsx` (227 LOC), `ProjectsBoardColumn.tsx`, `ProjectsWorkItemCard.tsx`, `useProjectsBoard.ts` (Sonner toast action), `ProjectsListView.tsx` (118 LOC), `ProjectsListHeader.tsx`, and `ProjectsListRow.tsx`.
+  - Spec: `docs/superpowers/specs/2026-12-05-kanban-status-guide-modal-and-revision-normalization-design.md` | Plan: `docs/superpowers/plans/2026-12-05-kanban-status-guide-modal-and-revision-normalization.md` | Refs: `docs/adr/0115-kanban-status-guide-modal-and-legacy-revision-normalization.md`
+  - Verification: Targeted suites (48/48 pass), `npx eslint` (0 errors), `npm run drift:check` (142/142 spec-plan pairs, 0 drift), `npm run build:check` (0 errors), and `npm run test:smoke` (179/179 pass) passed after final edits; earlier full `npm test` ran 1171 pass / 2 fail due to unrelated local DB state (`placementOutletGuard.test.ts`); browser QA pending manual check.
+
 ## [2026-12-04]
 
 - `feat(projects)`: Kanban board unsupported column overlay and type-filter affordance (ADR-0114)

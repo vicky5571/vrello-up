@@ -14,6 +14,7 @@ import {
   Check,
   Play,
   AlertCircle,
+  HelpCircle,
 } from "lucide-react";
 import type { MarcomWorkItem, ProjectsColumn } from "@/types";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/lib/marcom/workItems";
 import { cn } from "@/lib/utils";
 import { AppImage } from "@/components/ui/AppImage";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 
 interface ProjectsWorkItemCardProps {
   item: MarcomWorkItem;
@@ -264,6 +266,19 @@ export const ProjectsWorkItemCard = memo(function ProjectsWorkItemCard({
                       {col}
                     </button>
                   ))}
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMoveMenu(false);
+                      useProjectsStatusGuideStore.getState().openGuide(item._type);
+                    }}
+                    className="w-full flex items-center gap-1.5 text-left px-2.5 py-1.5 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <HelpCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Panduan status</span>
+                  </button>
                 </div>
               )}
             </div>

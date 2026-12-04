@@ -12,9 +12,11 @@ import {
   Sparkles,
   CalendarDays,
   MapPin,
+  HelpCircle,
 } from "lucide-react";
 import type { VisibleFields, MarcomWorkItemType } from "@/types";
 import type { GroupByOption, SortField } from "./useProjectsList";
+import { useProjectsStatusGuideStore } from "./useProjectsStatusGuideStore";
 import { cn } from "@/lib/utils";
 
 interface ProjectsListHeaderProps {
@@ -164,6 +166,17 @@ export function ProjectsListHeader({
             <X className="w-3 h-3" />
           </button>
         )}
+
+        {/* Status Guide Trigger */}
+        <button
+          type="button"
+          onClick={() => useProjectsStatusGuideStore.getState().openGuide(null)}
+          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors"
+          title="Panduan kategori & status work item"
+          aria-label="Panduan kategori & status work item"
+        >
+          <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
 
         {/* Refresh */}
         <button

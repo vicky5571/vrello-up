@@ -24,10 +24,15 @@ export const PROJECTS_COLUMN_ORDER_WITH_ARCHIVED: ProjectsColumn[] = [
   "Archived",
 ];
 
+/** Maps legacy persisted `"REVISION_NEEDED"` strings to canonical `"REVISION"`. */
+export function normalizeContentStatus(status: string): PostStatus | string {
+  return status === "REVISION_NEEDED" ? "REVISION" : status;
+}
+
 export function getWorkItemColumn(item: MarcomWorkItem): ProjectsColumn {
   switch (item._type) {
     case "content":
-      switch (item.status) {
+      switch (normalizeContentStatus(item.status)) {
         case "DRAFT":     return "To Do";
         case "IN_REVIEW": return "In Review";
         case "REVISION":  return "In Progress";
@@ -83,7 +88,7 @@ export function mapColumnToStatus(
   }
 }
 
-const CONTENT_SUB_STATUS: Record<PostStatus, WorkItemSubStatus> = {
+export const CONTENT_SUB_STATUS: Record<PostStatus, WorkItemSubStatus> = {
   DRAFT:     { label: "Draft",             color: "#64748B" },
   IN_REVIEW: { label: "Menunggu Review",   color: "#F59E0B" },
   REVISION:  { label: "Perlu Revisi",      color: "#EF4444" },
@@ -93,14 +98,14 @@ const CONTENT_SUB_STATUS: Record<PostStatus, WorkItemSubStatus> = {
   ARCHIVED:  { label: "Arsip",             color: "#94A3B8" },
 };
 
-const EVENT_SUB_STATUS: Record<EventStatus, WorkItemSubStatus> = {
+export const EVENT_SUB_STATUS: Record<EventStatus, WorkItemSubStatus> = {
   UPCOMING:    { label: "Akan Datang",        color: "#3B82F6" },
   ON_PROGRESS: { label: "Sedang Berlangsung", color: "#F59E0B" },
   COMPLETED:   { label: "Selesai",            color: "#10B981" },
   CANCELLED:   { label: "Dibatalkan",         color: "#EF4444" },
 };
 
-const PLACEMENT_SUB_STATUS: Record<PlacementStatus, WorkItemSubStatus> = {
+export const PLACEMENT_SUB_STATUS: Record<PlacementStatus, WorkItemSubStatus> = {
   NOT_STARTED: { label: "Belum Dipasang",  color: "#64748B" },
   ON_PROGRESS: { label: "Sedang Dipasang", color: "#F59E0B" },
   DONE:        { label: "Terpasang",       color: "#10B981" },
@@ -109,8 +114,10 @@ const PLACEMENT_SUB_STATUS: Record<PlacementStatus, WorkItemSubStatus> = {
 
 export function getWorkItemSubStatus(item: MarcomWorkItem): WorkItemSubStatus {
   switch (item._type) {
-    case "content":
-      return CONTENT_SUB_STATUS[item.status] ?? { label: item.status, color: "#64748B" };
+    case "content": {
+      const normalized = normalizeContentStatus(item.status) as PostStatus;
+      return CONTENT_SUB_STATUS[normalized] ?? { label: item.status, color: "#64748B" };
+    }
     case "event":
       return EVENT_SUB_STATUS[item.status] ?? { label: item.status, color: "#64748B" };
     case "placement":
@@ -221,4 +228,76 @@ export function getUnsupportedColumnInfo(params: {
     reasonText: `${subject} tidak memiliki status "${column}"`,
     supportedColumnsHint: orderedHint,
   };
+}
+
+export interface GuideStatusDetail {
+  rawStatus: string;
+  label: string;
+  color: string;
+  column: ProjectsColumn;
+  isDefaultWriteTarget: boolean;
+}
+
+export interface CategoryGuideSummary {
+  type: MarcomWorkItemType;
+  label: string;
+  supportedColumns: ProjectsColumn[];
+  columnWriteStatusMap: Partial<Record<ProjectsColumn, string>>;
+  statuses: GuideStatusDetail[];
+  workflowNote?: string;
+}
+
+const SUB_STATUS_REGISTRY: Record<
+  MarcomWorkItemType,
+  Record<string, WorkItemSubStatus>
+> = {
+  content: CONTENT_SUB_STATUS,
+  event: EVENT_SUB_STATUS,
+  placement: PLACEMENT_SUB_STATUS,
+};
+
+/**
+ * Builds the in-app Status Guide payload directly from live SSOT mappings so
+ * UI documentation stays synchronized with DnD rules and List View statuses.
+ */
+export function getProjectsStatusGuideData(): CategoryGuideSummary[] {
+  return (["content", "event", "placement"] as const).map((type) => {
+    const supportedColumns = VALID_COLUMNS_BY_TYPE[type];
+    const columnWriteStatusMap: Partial<Record<ProjectsColumn, string>> = {};
+    for (const col of supportedColumns) {
+      const mapped = mapColumnToStatus(type, col);
+      if (mapped) columnWriteStatusMap[col] = mapped;
+    }
+
+    const statusMap = SUB_STATUS_REGISTRY[type];
+    const statuses: GuideStatusDetail[] = Object.entries(statusMap).map(
+      ([rawStatus, meta]) => {
+        const column = getWorkItemColumn({
+          _type: type,
+          status: rawStatus,
+        } as MarcomWorkItem);
+        return {
+          rawStatus,
+          label: meta.label,
+          color: meta.color,
+          column,
+          isDefaultWriteTarget: columnWriteStatusMap[column] === rawStatus,
+        };
+      },
+    );
+
+    const workflowNote =
+      type === "content"
+        ? 'Kolom "In Review" menggabungkan 3 status List/Table (Menunggu Review, Approved, Terjadwal). Menggeser kartu Content ke "In Progress" menetapkan status REVISION (Perlu Revisi); untuk mengubah ke Approved atau Terjadwal, gunakan tampilan List / Table.'
+        : undefined;
+
+    return {
+      type,
+      label: WORK_ITEM_TYPE_LABELS[type],
+      supportedColumns,
+      columnWriteStatusMap,
+      statuses,
+      workflowNote,
+    };
+  });
 }

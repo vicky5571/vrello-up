@@ -13,8 +13,10 @@ import {
   getEffectiveColumnTypes,
   isColumnSupportedForTypes,
   getUnsupportedColumnInfo,
+  normalizeContentStatus,
+  getProjectsStatusGuideData,
 } from "./workItems";
-import type { MarcomWorkItem } from "@/types";
+import type { MarcomWorkItem, PostStatus } from "@/types";
 
 test("workItems: column mapping for ContentPost covers all 7 DB statuses", () => {
   const baseContent: MarcomWorkItem = {
@@ -293,4 +295,42 @@ test("workItems: getUnsupportedColumnInfo returns localized metadata & archive-a
   });
   assert.ok(contentFilteredArchivedOn);
   assert.equal(contentFilteredArchivedOn.supportedColumnsHint.includes("Archived"), true);
+});
+
+test("workItems: normalizeContentStatus maps legacy REVISION_NEEDED cleanly", () => {
+  assert.equal(normalizeContentStatus("REVISION_NEEDED"), "REVISION");
+  assert.equal(normalizeContentStatus("DRAFT"), "DRAFT");
+
+  const legacyContent: MarcomWorkItem = {
+    _type: "content",
+    id: "post-legacy",
+    title: "Legacy Post",
+    platform: "instagram",
+    format: "reel",
+    status: "REVISION_NEEDED" as unknown as PostStatus,
+  };
+  assert.equal(getWorkItemColumn(legacyContent), "In Progress");
+  assert.deepEqual(getWorkItemSubStatus(legacyContent), {
+    label: "Perlu Revisi",
+    color: "#EF4444",
+  });
+});
+
+test("workItems: getProjectsStatusGuideData mirrors VALID_COLUMNS_BY_TYPE and sub-statuses", () => {
+  const guide = getProjectsStatusGuideData();
+  assert.equal(guide.length, 3);
+
+  const content = guide.find((g) => g.type === "content");
+  assert.ok(content);
+  assert.deepEqual(content.supportedColumns, VALID_COLUMNS_BY_TYPE.content);
+  assert.equal(content.statuses.length, 7);
+  assert.equal(content.columnWriteStatusMap["In Progress"], "REVISION");
+  assert.equal(content.columnWriteStatusMap["In Review"], "IN_REVIEW");
+  assert.ok(content.workflowNote?.includes("In Review"));
+
+  const placement = guide.find((g) => g.type === "placement");
+  assert.ok(placement);
+  assert.deepEqual(placement.supportedColumns, VALID_COLUMNS_BY_TYPE.placement);
+  assert.equal(placement.statuses.length, 4);
+  assert.equal(placement.columnWriteStatusMap["Blocked"], "ISSUE");
 });
