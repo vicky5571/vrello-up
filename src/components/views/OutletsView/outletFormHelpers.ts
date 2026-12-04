@@ -1,4 +1,45 @@
-import type { OutletItem as MarcomOutlet } from "@/types";
+import type { OutletItem as MarcomOutlet, OutletType, Brand } from "@/types";
+import type { DropdownOption } from "@/components/ui/CustomDropdown";
+
+export interface BranchOptionItem {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export const OUTLET_TYPE_OPTIONS: DropdownOption<OutletType>[] = [
+  { value: "TRADITIONAL", label: "Traditional" },
+  { value: "MODERN_RETAIL", label: "Modern Retail" },
+  { value: "EXCLUSIVE", label: "Exclusive" },
+  { value: "CAMPUS_OUTLET", label: "Campus Outlet" },
+];
+
+export const OUTLET_BRAND_OPTIONS: DropdownOption<Brand>[] = [
+  { value: "IM3", label: "IM3" },
+  { value: "TRI", label: "Tri (3)" },
+];
+
+export function buildBranchDropdownOptions(
+  branches: BranchOptionItem[],
+  currentBranchId?: string,
+  currentBranch?: BranchOptionItem | null
+): DropdownOption<string>[] {
+  const options: DropdownOption<string>[] = branches.map((b) => ({
+    value: b.id,
+    label: `${b.name} (${b.code})`,
+  }));
+
+  if (currentBranchId && !branches.some((b) => b.id === currentBranchId)) {
+    options.unshift({
+      value: currentBranchId,
+      label: currentBranch
+        ? `${currentBranch.name} (${currentBranch.code})`
+        : currentBranchId,
+    });
+  }
+
+  return options;
+}
 
 export interface GpsCoordinates {
   latitude: number;

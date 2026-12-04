@@ -6,6 +6,15 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ## [2026-12-04]
 
+- `fix(outlets)`: Standardize Add/Edit Outlet modal dropdowns with `CustomDropdown`
+  - Pure Helpers & Tests (`src/components/views/OutletsView/outletFormHelpers.ts`, `outletFormHelpers.test.ts`):
+    - Exported `OUTLET_TYPE_OPTIONS`, `OUTLET_BRAND_OPTIONS`, and `buildBranchDropdownOptions` (including fallback for edited outlets whose branch is absent from the loaded list).
+    - Added unit and modal contract tests verifying 0 native `<select>` tags, `CustomDropdown` wiring, `normalizeBrand`, disabled guards, and responsive `menuClassName` (86/86 targeted tests passing).
+  - Modal Wiring & Guards (`src/components/views/OutletsView/OutletFormModal.tsx`):
+    - Replaced native `<select>` elements for `Parent Branch`, `Type`, and `Brand` with `CustomDropdown` (`size="md"`, `menuClassName="w-full min-w-full max-w-none"`, `min-w-0` grid cells, `searchable` branch lookup, `normalizeBrand` normalization, and error ring highlight).
+    - Added `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, and `handleClose` guard while `isSaving` is `true`.
+  - Verification: `npx eslint` ✅ (0 errors), `npm run drift:check` ✅ (0 drift), `npm run build:check` ✅ (0 TS errors), `npm run test:smoke` ✅ (176/176), targeted OutletsView + CustomDropdown suites ✅ (86/86). Full `npm test` ran 1,154/1,159 passing (3 `inventoryApi.test.ts` cases passed 10/10 on standalone re-run; 1 unrelated DB-state failure remains in `placementOutletGuard.test.ts`).
+
 - `fix(branches)`: Extract `BranchFormModal`, polish mobile UX, and align master data RBAC (ADR-0112)
   - Pure Form Helpers & Unit Tests (`src/components/views/BranchesView/branchFormHelpers.ts`, `branchFormHelpers.test.ts`):
     - Implemented `CUSTOM_REGION_SENTINEL`, `BRANCH_STATUS_OPTIONS`, `BranchSaveError`, `buildRegionDropdownOptions`, `normalizeBranchPayload` (trim + uppercase `code`), `validateBranchForm`, and `saveBranchApi` (`POST`/`PATCH` with HTTP status mapping).

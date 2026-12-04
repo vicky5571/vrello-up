@@ -8,6 +8,9 @@ import {
   parseCoordinateString,
   resetOutletFormForNextEntry,
   generateSuggestedOutletCode,
+  OUTLET_TYPE_OPTIONS,
+  OUTLET_BRAND_OPTIONS,
+  buildBranchDropdownOptions,
 } from "./outletFormHelpers";
 import type { OutletItem as MarcomOutlet } from "@/types";
 
@@ -689,6 +692,70 @@ describe("Outlet Form Helpers", () => {
       assert.ok(
         modalContent.includes("setSuggestionSeed((prev) => prev + 1)"),
         "Expected suggestionSeed to be incremented during Save & Add Another"
+      );
+    });
+  });
+
+  describe("CustomDropdown Options & OutletFormModal Standardization", () => {
+    it("exports canonical OUTLET_TYPE_OPTIONS and OUTLET_BRAND_OPTIONS", () => {
+      assert.deepEqual(
+        OUTLET_TYPE_OPTIONS.map((o) => o.value),
+        ["TRADITIONAL", "MODERN_RETAIL", "EXCLUSIVE", "CAMPUS_OUTLET"]
+      );
+      assert.deepEqual(
+        OUTLET_BRAND_OPTIONS.map((o) => o.value),
+        ["IM3", "TRI"]
+      );
+    });
+
+    it("buildBranchDropdownOptions formats branch labels and preserves missing edited branch", () => {
+      const options = buildBranchDropdownOptions(
+        [
+          { id: "br-1", name: "Bandung Dago Raya", code: "BR-BDG-01" },
+          { id: "br-2", name: "Jakarta Pusat Hub", code: "BR-JKT-01" },
+        ],
+        "br-legacy",
+        { id: "br-legacy", name: "Surabaya Barat", code: "BR-SBY-02" }
+      );
+
+      assert.deepEqual(options, [
+        { value: "br-legacy", label: "Surabaya Barat (BR-SBY-02)" },
+        { value: "br-1", label: "Bandung Dago Raya (BR-BDG-01)" },
+        { value: "br-2", label: "Jakarta Pusat Hub (BR-JKT-01)" },
+      ]);
+    });
+
+    it("replaces all native <select> tags in OutletFormModal.tsx with CustomDropdown", async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const modalFilePath = path.resolve(
+        process.cwd(),
+        "src/components/views/OutletsView/OutletFormModal.tsx"
+      );
+      const modalContent = fs.readFileSync(modalFilePath, "utf-8");
+
+      assert.ok(
+        modalContent.includes('from "@/components/ui/CustomDropdown"'),
+        "OutletFormModal must import CustomDropdown"
+      );
+      const selectMatches = modalContent.match(/<select\b/g) || [];
+      assert.equal(
+        selectMatches.length,
+        0,
+        `Expected 0 native <select> tags in OutletFormModal.tsx, found ${selectMatches.length}`
+      );
+      assert.ok(
+        modalContent.includes("normalizeBrand"),
+        "OutletFormModal must normalize brand values for CustomDropdown"
+      );
+      assert.ok(
+        modalContent.includes("disabled={isSaving") &&
+          modalContent.includes("branchOptions.length === 0"),
+        "Parent branch CustomDropdown must disable cleanly while saving or when branches are empty"
+      );
+      assert.ok(
+        modalContent.includes("menuClassName=\"w-full min-w-full max-w-none\""),
+        "CustomDropdowns inside OutletFormModal must use full-width responsive menuClassName"
       );
     });
   });

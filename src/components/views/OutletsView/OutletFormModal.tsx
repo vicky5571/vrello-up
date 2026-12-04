@@ -5,6 +5,8 @@ import { Store, X, MapPin, Navigation, ExternalLink, Loader2, Sparkles } from "l
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useMarcomDataStore } from "@/lib/marcom/marcomDataStore";
+import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { normalizeBrand } from "@/lib/marcom/brandUtils";
 import type { OutletItem as MarcomOutlet, OutletType, Brand } from "@/types";
 import {
   validateOutletForm,
@@ -13,6 +15,9 @@ import {
   parseCoordinateString,
   resetOutletFormForNextEntry,
   generateSuggestedOutletCode,
+  OUTLET_TYPE_OPTIONS,
+  OUTLET_BRAND_OPTIONS,
+  buildBranchDropdownOptions,
 } from "./outletFormHelpers";
 
 export interface OutletFormModalProps {
@@ -46,7 +51,7 @@ function OutletFormModalContent({
 
   const [formOutlet, setFormOutlet] = useState<Partial<MarcomOutlet>>(() => ({
     ...outlet,
-    brand: outlet.brand ?? "IM3",
+    brand: normalizeBrand(outlet.brand),
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -59,6 +64,11 @@ function OutletFormModalContent({
       toast.dismiss(GPS_TOAST_ID);
     };
   }, []);
+
+  const branchOptions = useMemo(
+    () => buildBranchDropdownOptions(branches, formOutlet.branchId, formOutlet.branch),
+    [branches, formOutlet.branchId, formOutlet.branch]
+  );
 
   const selectedBranch = branches.find((b) => b.id === formOutlet.branchId);
   const suggestedCode = useMemo(() => {
@@ -150,18 +160,33 @@ function OutletFormModalContent({
     }
   };
 
+  const handleClose = () => {
+    if (isSaving) return;
+    onClose();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="outlet-form-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+    >
       <div className="w-full max-w-lg sm:max-w-xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <h2
+            id="outlet-form-modal-title"
+            className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2"
+          >
             <Store className="w-4 h-4 text-orange-600" />
             {formOutlet.id ? "Edit Outlet" : "Add New Outlet"}
           </h2>
           <button
             type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg"
+            onClick={handleClose}
+            disabled={isSaving}
+            aria-label="Close modal"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -183,34 +208,34 @@ function OutletFormModalContent({
               Identitas Outlet / Outlet Identity
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="outlet-branch"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   Parent Branch <span className="text-rose-500 ml-0.5">*</span>
                 </label>
-                <select
+                <CustomDropdown<string>
                   id="outlet-branch"
                   value={formOutlet.branchId || ""}
-                  onChange={(e) => {
-                    setFormOutlet({ ...formOutlet, branchId: e.target.value });
+                  onChange={(val) => {
+                    setFormOutlet((prev) => ({ ...prev, branchId: val }));
                     if (errors.branchId) setErrors((prev) => ({ ...prev, branchId: "" }));
                   }}
+                  options={branchOptions}
+                  placeholder={branchOptions.length === 0 ? "Tidak ada cabang tersedia" : "Select Branch..."}
+                  disabled={isSaving || branchOptions.length === 0}
+                  searchable
+                  searchPlaceholder="Cari cabang..."
+                  size="md"
+                  direction="auto"
+                  align="left"
                   className={cn(
-                    "w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 cursor-pointer",
-                    errors.branchId
-                      ? "border-rose-500 focus:ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700 focus:ring-orange-500"
+                    "w-full",
+                    errors.branchId && "rounded-lg ring-2 ring-rose-500/60"
                   )}
-                >
-                  <option value="">Select Branch...</option>
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.code})
-                    </option>
-                  ))}
-                </select>
+                  menuClassName="w-full min-w-full max-w-none"
+                />
                 {errors.branchId && (
                   <p className="mt-1 text-[11px] text-rose-500">{errors.branchId}</p>
                 )}
@@ -295,55 +320,60 @@ function OutletFormModalContent({
               Klasifikasi & PIC / Classification & Contact
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="outlet-type"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   Type <span className="text-rose-500 ml-0.5">*</span>
                 </label>
-                <select
+                <CustomDropdown<OutletType | "">
                   id="outlet-type"
                   value={formOutlet.type || ""}
-                  onChange={(e) => {
-                    setFormOutlet({ ...formOutlet, type: e.target.value as OutletType });
+                  onChange={(val) => {
+                    if (!val) return;
+                    setFormOutlet((prev) => ({ ...prev, type: val }));
                     if (errors.type) setErrors((prev) => ({ ...prev, type: "" }));
                   }}
+                  options={OUTLET_TYPE_OPTIONS}
+                  placeholder="Select Type..."
+                  disabled={isSaving}
+                  searchable={false}
+                  size="md"
+                  direction="auto"
+                  align="left"
                   className={cn(
-                    "w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 cursor-pointer",
-                    errors.type
-                      ? "border-rose-500 focus:ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700 focus:ring-orange-500"
+                    "w-full",
+                    errors.type && "rounded-lg ring-2 ring-rose-500/60"
                   )}
-                >
-                  <option value="">Select Type...</option>
-                  <option value="TRADITIONAL">Traditional</option>
-                  <option value="MODERN_RETAIL">Modern Retail</option>
-                  <option value="EXCLUSIVE">Exclusive</option>
-                  <option value="CAMPUS_OUTLET">Campus Outlet</option>
-                </select>
+                  menuClassName="w-full min-w-full max-w-none"
+                />
                 {errors.type && (
                   <p className="mt-1 text-[11px] text-rose-500">{errors.type}</p>
                 )}
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="outlet-brand"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   Brand
                 </label>
-                <select
+                <CustomDropdown<Brand>
                   id="outlet-brand"
-                  value={formOutlet.brand ?? "IM3"}
-                  onChange={(e) => {
-                    setFormOutlet({ ...formOutlet, brand: e.target.value as Brand });
+                  value={normalizeBrand(formOutlet.brand)}
+                  onChange={(val) => {
+                    setFormOutlet((prev) => ({ ...prev, brand: val }));
                   }}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-orange-500 cursor-pointer"
-                >
-                  <option value="IM3">IM3</option>
-                  <option value="TRI">Tri (3)</option>
-                </select>
+                  options={OUTLET_BRAND_OPTIONS}
+                  disabled={isSaving}
+                  searchable={false}
+                  size="md"
+                  direction="auto"
+                  align="right"
+                  className="w-full"
+                  menuClassName="w-full min-w-full max-w-none"
+                />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -536,7 +566,7 @@ function OutletFormModalContent({
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isSaving}
               className="px-3 py-1.5 text-xs rounded-xl font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
             >

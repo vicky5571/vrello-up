@@ -8,7 +8,8 @@
 
 **Date:** 2026-12-04  
 **Active Branch:** `vicky`  
-**Active Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **CODE & UNIT TESTS APPLIED; FULL SUITE BLOCKED BY PRE-EXISTING DB STATE & BROWSER QA PENDING**  
+**Active Feature:** OutletFormModal CustomDropdown Standardization (Uncommitted)  
+**Previous Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **COMMITTED (`7f284da`)**  
 **Previous Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **COMMITTED (`ff0c8c3`)**  
 **Previous Feature:** POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Borrower Compensation Settlement and Rejection Feedback Notifications (ADR-0109) — **IMPLEMENTATION COMPLETE**  
@@ -96,7 +97,24 @@
 
 ## What Was Completed This Session
 
-1. **Implementasi Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112 — Code & Unit Tests Applied; Verification Gate Pending):**
+1. **OutletFormModal CustomDropdown Standardization (`OutletFormModal.tsx`, `outletFormHelpers.ts`, `outletFormHelpers.test.ts` — Uncommitted):**
+   - Mengganti seluruh kontrol `<select>` native pada modal Tambah/Edit Outlet (`Parent Branch`, `Type`, dan `Brand`) dengan komponen kanonik `CustomDropdown` (`src/components/ui/CustomDropdown.tsx`).
+   - Menambahkan helper murni `OUTLET_TYPE_OPTIONS`, `OUTLET_BRAND_OPTIONS`, dan `buildBranchDropdownOptions` di `outletFormHelpers.ts` (termasuk fallback branch saat mode edit bila `branchId` belum ada di list cabang aktif).
+   - Menjaga zero-regression dan edge-case bug prevention:
+     - `normalizeBrand` untuk normalisasi nilai `"3"` $\rightarrow$ `"TRI"` pada inisialisasi dan binding dropdown `Brand`.
+     - `id="outlet-branch"`, `id="outlet-type"`, `id="outlet-brand"` terpasang pada trigger `CustomDropdown` sehingga binding `<label htmlFor>` & aksesibilitas tetap terjaga.
+     - `min-w-0` pada sel grid responsif + `menuClassName="w-full min-w-full max-w-none"` + `align="right"` pada `Brand` untuk mencegah clipping dan pelebaran grid di mobile.
+     - `disabled={isSaving || branchOptions.length === 0}` untuk `Parent Branch`, `disabled={isSaving}` untuk `Type`/`Brand`, serta `handleClose` yang terkunci saat `isSaving` dan atribut `role="dialog" aria-modal="true"`.
+     - Highlight error visual (`ring-2 ring-rose-500/60`) saat validasi gagal dan reset otomatis saat opsi dipilih.
+   - Verifikasi:
+     - Targeted tests (`outletFormHelpers.test.ts`, `outletFormModalMobileUx.test.ts`, `outletsHeaderResponsiveness.test.ts`, `CustomDropdown.test.ts`, `customDropdownZIndex.test.ts`, `placementModalResponsiveness.test.ts`): **86/86 passing, 0 fail**.
+     - `npx eslint` pada 3 file diubah: **0 errors**.
+     - `npm run drift:check`: **PASS** (`✅ No drift detected`).
+     - `npm run build:check`: **PASS** (`0` TS errors).
+     - `npm run test:smoke`: **176/176 passing, 0 fail**.
+     - `npm test`: **1,154/1,159 passing** (4 kegagalan di `inventoryApi.test.ts` terverifikasi transient DB latency dan **10/10 passing** pada run ulang mandiri; 1 kegagalan di luar cakupan pada `placementOutletGuard.test.ts` tetap sama karena `outlet-mgl-001` berstatus `APPROVED` di DB lokal).
+
+2. **Implementasi Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112 — Committed `7f284da`):**
    - **Phase 1: Pure Form Helpers & Unit Tests (`src/components/views/BranchesView/branchFormHelpers.ts` & `branchFormHelpers.test.ts`):**
      - Mengimplementasikan `CUSTOM_REGION_SENTINEL`, `BRANCH_STATUS_OPTIONS`, `BranchSaveError`, `buildRegionDropdownOptions`, `normalizeBranchPayload` (trim & uppercase kode), `validateBranchForm` (validasi string ter-trim untuk `code`, `name`, `region`, `city`), dan `saveBranchApi` (`POST`/`PATCH` + preservasi status HTTP `409`/`403`/`400`).
      - Menambahkan 6 unit test helper + 2 source-invariant test untuk RBAC dan kontrol UX (`8/8 passing`).
