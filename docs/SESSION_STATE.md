@@ -8,7 +8,8 @@
 
 **Date:** 2026-12-04  
 **Active Branch:** `vicky`  
-**Active Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **IMPLEMENTATION APPLIED; BLOCKED AT FULL SUITE / BROWSER GATE**  
+**Active Feature:** Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112) — **CODE & UNIT TESTS APPLIED; FULL SUITE BLOCKED BY PRE-EXISTING DB STATE & BROWSER QA PENDING**  
+**Previous Feature:** Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111) — **COMMITTED (`ff0c8c3`)**  
 **Previous Feature:** POSM Unit Economics Segmented Progress Bar List Layout (ADR-0110) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Borrower Compensation Settlement and Rejection Feedback Notifications (ADR-0109) — **IMPLEMENTATION COMPLETE**  
 **Previous Feature:** Strict One-Shot Settlement Nominal Lock and Compensation Adjustment Workflow (ADR-0108) — **IMPLEMENTATION COMPLETE**  
@@ -95,7 +96,27 @@
 
 ## What Was Completed This Session
 
-1. **Implementasi Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111 — Code & Unit Tests Applied; Verification Gate Pending):**
+1. **Implementasi Branch Form Modal Extraction, Mobile UX Standardization, and Master Data RBAC Alignment (ADR-0112 — Code & Unit Tests Applied; Verification Gate Pending):**
+   - **Phase 1: Pure Form Helpers & Unit Tests (`src/components/views/BranchesView/branchFormHelpers.ts` & `branchFormHelpers.test.ts`):**
+     - Mengimplementasikan `CUSTOM_REGION_SENTINEL`, `BRANCH_STATUS_OPTIONS`, `BranchSaveError`, `buildRegionDropdownOptions`, `normalizeBranchPayload` (trim & uppercase kode), `validateBranchForm` (validasi string ter-trim untuk `code`, `name`, `region`, `city`), dan `saveBranchApi` (`POST`/`PATCH` + preservasi status HTTP `409`/`403`/`400`).
+     - Menambahkan 6 unit test helper + 2 source-invariant test untuk RBAC dan kontrol UX (`8/8 passing`).
+   - **Phase 2: Extracted Responsive Accessible Modal (`src/components/views/BranchesView/BranchFormModal.tsx`):**
+     - Mengekstrak modal Tambah/Edit Branch dari `BranchesView.tsx` dengan `role="dialog"`, `aria-modal="true"`, `max-h-[90dvh] overflow-y-auto`, dan penguncian tutup saat `isSaving`.
+     - Menggunakan grid responsif (`grid-cols-1 sm:grid-cols-2`, `grid-cols-1 sm:grid-cols-3`), input `text-base sm:text-xs` + `htmlFor`/`id`, `type="tel"`/`inputMode="tel"` pada PIC Phone, live uppercase pada Branch Code, serta inline error per field (termasuk pemetaan `HTTP 409` ke `errors.code`).
+     - Mengganti kontrol native dengan `CustomDropdown` untuk `Region` (beserta input manual via `CUSTOM_REGION_SENTINEL`) dan `Status`, menyembunyikan hint `⌘+Enter` di mobile (`hidden sm:inline`), menambah `whitespace-nowrap`, dan menjaga `⌘/Ctrl+Enter` dengan guard `if (isSaving) return;`.
+   - **Phase 3: Coordinator Wiring & RBAC Alignment (`src/components/views/BranchesView/BranchesView.tsx`):**
+     - Menyelaraskan `const canAddBranch = canManage;` (`MANAGE_MASTER_DATA`, menghapus `role !== "viewer"`).
+     - Menghapus state `isSaving`, `handleSaveBranch`, dan JSX modal inline (`548 → 375 LOC`), memasang `<BranchFormModal />`, dan memanggil `invalidateBranches()` pada `onSaved` dan `deleteOne`.
+     - Targeted tests (`branchFormHelpers.test.ts`, `branchesHeaderResponsiveness.test.ts`, `branchesHelpers.test.ts`, `customDropdownZIndex.test.ts`): **28/28 passing, 0 failures**.
+   - **Phase 4: Status Verification Gates & Blockers:**
+     - `npm run drift:check`: ✅ PASS (`139/139` spec-plan pairs valid, `0` drift).
+     - `npm run build:check`: ✅ PASS (`tsc --noEmit`, exit code `0`).
+     - `npm test`: ⚠️ 1,154 pass / 2 fail (1,156 total across 202 suites) — gagal hanya pada test di luar cakupan ADR-0112 (`src/app/api/marcom/placements/placementOutletGuard.test.ts:40`) karena record DB lokal `outlet-mgl-001` berstatus `"APPROVED"` bukan `"PENDING_APPROVAL"` (stray test placement telah dibersihkan).
+     - Verifikasi browser manual (`http://localhost:3000/?mode=marcom&view=branches`, viewport `1280×800` dan `375×667` sebagai `admin` dan `supervisor`/`staff`): ⚠️ Belum dijalankan (`chrome_devtools` MCP tidak tersedia di sesi ini).
+   - **Next Step / Pickup Instructions:**
+     - Putuskan penanganan `outlet-mgl-001` / `placementOutletGuard.test.ts`, jalankan ulang `npm test` hingga `fail 0`, lakukan QA manual mobile & desktop di `/?mode=marcom&view=branches`, perbarui `CHANGELOG.md`, lalu commit sesuai konvensi plan ADR-0112.
+
+2. **Implementasi Tokenized Multi-Word Table Search and MOU Index Expansion (ADR-0111 — Committed `ff0c8c3`):**
    - **Phase 1: Shared Tokenized Search Primitives (`src/components/views/shared/searchUtils.ts` & `searchUtils.test.ts`):**
      - Mengimplementasikan `tokenizeSearchQuery` (normalisasi spasi/tab/lowercase, mengembalikan `[]` untuk input kosong/nullish) dan `matchesSearchTokens` (pencocokan literal case-insensitive `AND` tanpa konstruksi `RegExp`).
      - Menambahkan unit tests di `searchUtils.test.ts` (18/18 passing, 0 failures; `tsc --noEmit` bersih dengan single-line `@ts-expect-error` import).

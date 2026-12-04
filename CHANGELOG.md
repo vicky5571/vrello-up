@@ -6,6 +6,19 @@ Format: `[YYYY-MM-DD] <type>(<scope>): <description>` with spec/plan references.
 
 ## [2026-12-04]
 
+- `fix(branches)`: Extract `BranchFormModal`, polish mobile UX, and align master data RBAC (ADR-0112)
+  - Pure Form Helpers & Unit Tests (`src/components/views/BranchesView/branchFormHelpers.ts`, `branchFormHelpers.test.ts`):
+    - Implemented `CUSTOM_REGION_SENTINEL`, `BRANCH_STATUS_OPTIONS`, `BranchSaveError`, `buildRegionDropdownOptions`, `normalizeBranchPayload` (trim + uppercase `code`), `validateBranchForm`, and `saveBranchApi` (`POST`/`PATCH` with HTTP status mapping).
+    - Added 6 helper unit tests and 2 source-invariant tests for RBAC and modal UX contracts (8/8 passing).
+  - Extracted Accessible Responsive Modal (`src/components/views/BranchesView/BranchFormModal.tsx`):
+    - Extracted Add/Edit Branch dialog with `role="dialog"`, `aria-modal="true"`, `max-h-[90dvh] overflow-y-auto`, responsive stacked grids (`grid-cols-1 sm:grid-cols-2`, `grid-cols-1 sm:grid-cols-3`), `text-base sm:text-xs` inputs, `htmlFor`/`id` bindings, and `type="tel"`/`inputMode="tel"` on PIC Phone.
+    - Replaced native `<select>` and free-text Region with `CustomDropdown` (including manual region reveal via `CUSTOM_REGION_SENTINEL`), added live uppercase code input, inline field errors + `409` duplicate code error mapping, `hidden sm:inline` shortcut hint, `whitespace-nowrap` action buttons, and `isSaving` guard on submit, `⌘/Ctrl+Enter`, and modal dismissal.
+  - Coordinator Alignment (`src/components/views/BranchesView/BranchesView.tsx`):
+    - Aligned `canAddBranch = canManage` (`MANAGE_MASTER_DATA`, removing `role !== "viewer"`).
+    - Removed inline modal state/markup and `handleSaveBranch` (548 → 375 LOC), mounted `<BranchFormModal />`, and called `invalidateBranches()` on save and delete.
+  - Verification: `npm run drift:check` ✅ (139/139 pairs), `npm run build:check` ✅ (0 errors), `npm run test:smoke` ✅ (175/175), BranchesView + Z-index tests ✅ (28/28); full `npm test` ran 1,154/1,156 passing with 1 unrelated DB-state failure in `placementOutletGuard.test.ts` (`outlet-mgl-001` currently `APPROVED` in local DB); manual browser QA pending (`chrome_devtools` MCP unavailable).
+  - Refs: `docs/adr/0112-branch-form-modal-extraction-mobile-ux-and-master-data-rbac.md`, `docs/superpowers/specs/2026-12-04-branch-form-modal-extraction-and-mobile-ux-design.md`, `docs/superpowers/plans/2026-12-04-branch-form-modal-extraction-and-mobile-ux.md`
+
 - `feat(mous)`: Tokenized multi-word table search and MOU index expansion (ADR-0111)
   - Shared Tokenized Search Primitives (`src/components/views/shared/searchUtils.ts`, `searchUtils.test.ts`):
     - Added `tokenizeSearchQuery` and `matchesSearchTokens` pure helpers implementing whitespace-split `AND` literal case-insensitive matching without `RegExp` construction.

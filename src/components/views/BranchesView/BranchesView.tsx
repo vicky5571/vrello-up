@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Building2, Edit2, Store, FileText, X, Eye } from "lucide-react";
+import { Building2, Edit2, Store, FileText, Eye } from "lucide-react";
 import { useWorkspaceStore } from "@/lib/store/useWorkspaceStore";
 import { useMarcomPermissions } from "@/lib/marcom/permissions";
+import { useMarcomDataStore } from "@/lib/marcom/marcomDataStore";
 import {
   MarcomTableShell,
   createMarcomColumnHelper,
 } from "@/components/views/shared/MarcomTableShell";
 import { BranchesHeader } from "./BranchesHeader";
+import { BranchFormModal } from "./BranchFormModal";
 import { cn } from "@/lib/utils";
 import {
   calculateBranchKpis,
@@ -24,11 +25,12 @@ export type { BranchStatus, MarcomBranch };
 const columnHelper = createMarcomColumnHelper<MarcomBranch>();
 
 export function BranchesView() {
-  const { can, role } = useMarcomPermissions();
+  const { can } = useMarcomPermissions();
   const marcomFilters = useWorkspaceStore((s) => s.marcomFilters);
   const setMarcomFilter = useWorkspaceStore((s) => s.setMarcomFilter);
   const navigateToMarcom = useWorkspaceStore((s) => s.navigateToMarcom);
   const setSelectedBranchId = useWorkspaceStore((s) => s.setSelectedBranchId);
+  const invalidateBranches = useMarcomDataStore((s) => s.invalidateBranches);
 
   const [branches, setBranches] = useState<MarcomBranch[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,10 +46,9 @@ export function BranchesView() {
     "West Java",
   ]);
   const [modalBranch, setModalBranch] = useState<Partial<MarcomBranch> | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   const canManage = can("MANAGE_MASTER_DATA");
-  const canAddBranch = canManage || role !== "viewer";
+  const canAddBranch = canManage;
 
   const fetchBranches = useCallback(async (regionFilter = selectedRegion, statusFilter = selectedStatus) => {
     setIsLoading(true);
@@ -294,48 +295,13 @@ export function BranchesView() {
     [navigateToMarcom, setSelectedBranchId, canManage]
   );
 
-  const handleSaveBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!modalBranch) return;
-    const { id, code, name, region, city, status, picName, picPhone, address } = modalBranch;
-    if (!code || !name || !region || !city) {
-      toast.error("Code, name, region, and city are required");
-      return;
-    }
-    setIsSaving(true);
-    try {
-      const isEdit = Boolean(id);
-      const url = isEdit ? `/api/marcom/branches/${id}` : "/api/marcom/branches";
-      const method = isEdit ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code, name, region, city,
-          status: status || "PENDING",
-          picName: picName || "",
-          picPhone: picPhone || "",
-          address: address || "",
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || `Failed to save branch (${res.status})`);
-      }
-      toast.success(`Branch ${isEdit ? "updated" : "created"} successfully`);
-      setModalBranch(null);
-      await fetchBranches();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save branch");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   const deleteOne = useCallback(async (id: string) => {
     const res = await fetch(`/api/marcom/branches/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      invalidateBranches();
+    }
     return res.ok;
-  }, []);
+  }, [invalidateBranches]);
 
   return (
     <div className="flex flex-col h-full bg-[#FAFBFC] dark:bg-[#121316] overflow-y-auto">
@@ -395,154 +361,15 @@ export function BranchesView() {
         />
       </div>
 
-      {modalBranch && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setModalBranch(null);
-          }}
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-cyan-600" />
-                {modalBranch.id ? "Edit Branch" : "Add New Branch"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalBranch(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form
-              onSubmit={handleSaveBranch}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  handleSaveBranch(e);
-                }
-              }}
-              className="space-y-3"
-            >
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Branch Code *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. BR-JKT-01"
-                    value={modalBranch.code || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, code: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Branch Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jakarta Pusat Hub"
-                    value={modalBranch.name || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, name: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Region *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. DKI Jakarta"
-                    value={modalBranch.region || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, region: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">City *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jakarta"
-                    value={modalBranch.city || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, city: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
-                  <select
-                    value={modalBranch.status || "PENDING"}
-                    onChange={(e) => setModalBranch({ ...modalBranch, status: e.target.value as BranchStatus })}
-                    className="w-full px-2 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500 cursor-pointer"
-                  >
-                    <option value="PENDING">Pending</option>
-                    <option value="ON_PROGRESS">In Progress</option>
-                    <option value="DONE">Done</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PIC Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Budi Santoso"
-                    value={modalBranch.picName || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, picName: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PIC Phone</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. +62 812 3456 7890"
-                    value={modalBranch.picPhone || ""}
-                    onChange={(e) => setModalBranch({ ...modalBranch, picPhone: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Jl. Sudirman No. 12"
-                  value={modalBranch.address || ""}
-                  onChange={(e) => setModalBranch({ ...modalBranch, address: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
-                />
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400">
-                <span>Press <kbd className="font-mono bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">⌘+Enter</kbd> to save</span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalBranch(null)}
-                    disabled={isSaving}
-                    className="px-3 py-1.5 text-xs rounded-xl font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="px-4 py-1.5 text-xs rounded-xl font-bold text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-                  >
-                    {isSaving ? "Saving..." : modalBranch.id ? "Update Branch" : "Create Branch"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <BranchFormModal
+        branch={modalBranch}
+        availableRegions={availableRegions}
+        onClose={() => setModalBranch(null)}
+        onSaved={async () => {
+          invalidateBranches();
+          await fetchBranches();
+        }}
+      />
     </div>
   );
 }
